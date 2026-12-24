@@ -394,6 +394,33 @@ TEST_F(GeoHashStringTest, BoundingBoxesSmallRegion) {
   }
 }
 
+TEST_F(GeoHashStringTest, BoundingBoxesIncludesPartiallyCoveredCells) {
+  const auto box = geometry::geographic::Box({2.34, 48.84}, {2.405, 48.85});
+  const auto result = bounding_boxes(box, 5);
+  ASSERT_EQ(result.count, 2);
+  EXPECT_EQ(span_to_string(result.get(0)), "u09tv");
+  EXPECT_EQ(span_to_string(result.get(1)), "u09ty");
+}
+
+TEST_F(GeoHashStringTest, BoundingBoxesOnGridLines) {
+  const auto aligned =
+      bounding_boxes(geometry::geographic::Box({0, 0}, {45, 45}), 1);
+  ASSERT_EQ(aligned.count, 1);
+  EXPECT_EQ(span_to_string(aligned.get(0)), "s");
+
+  const auto row =
+      bounding_boxes(geometry::geographic::Box({1, 0}, {46, 0}), 1);
+  ASSERT_EQ(row.count, 2);
+  EXPECT_EQ(span_to_string(row.get(0)), "s");
+  EXPECT_EQ(span_to_string(row.get(1)), "t");
+
+  const auto column =
+      bounding_boxes(geometry::geographic::Box({0, 1}, {0, 46}), 1);
+  ASSERT_EQ(column.count, 2);
+  EXPECT_EQ(span_to_string(column.get(0)), "s");
+  EXPECT_EQ(span_to_string(column.get(1)), "u");
+}
+
 TEST_F(GeoHashStringTest, BoundingBoxesNulloptGlobal) {
   // No box = global coverage
   auto result = bounding_boxes(std::nullopt, 1);
@@ -434,31 +461,28 @@ TEST_F(GeoHashStringTest, BoundingBoxesPolygonSimple) {
 
   geometry::geographic::Polygon polygon(ring);
 
-  // First at precision 1 - Should return one geohash 7
-  auto result = bounding_boxes(polygon, 1, 1);
-  EXPECT_EQ(result.count, 1);
-  EXPECT_EQ(result.precision, 1);
-  EXPECT_EQ(span_to_string(result.get(0)), "7");
+  // The square crosses the equator and prime meridian. All four quadrants
+  // intersect it, including its partially covered eastern and northern cells.
+  const auto check = [&](uint32_t precision,
+                         const std::vector<std::string>& expected) {
+    const auto result = bounding_boxes(polygon, precision, 1);
+    ASSERT_EQ(result.count, expected.size());
+    EXPECT_EQ(result.precision, precision);
+    for (size_t i = 0; i < expected.size(); ++i) {
+      EXPECT_EQ(span_to_string(result.get(i)), expected[i]);
+    }
+  };
 
-  // Second at precision 2 - Should return one geohash 7z
-  result = bounding_boxes(polygon, 2, 1);
-  EXPECT_EQ(result.count, 1);
-  EXPECT_EQ(result.precision, 2);
-  EXPECT_EQ(span_to_string(result.get(0)), "7z");
-
-  // Third at precision 3 - Should return multiple geohashes
-  result = bounding_boxes(polygon, 3, 1);
-  std::vector<std::string> expected_hashes = {
-      "7zh", "7zj", "7zn", "7zp", "kp0", "kp1", "kp4", "7zk", "7zm", "7zq",
-      "7zr", "kp2", "kp3", "kp6", "7zs", "7zt", "7zw", "7zx", "kp8", "kp9",
-      "kpd", "7zu", "7zv", "7zy", "7zz", "kpb", "kpc", "kpf", "ebh", "ebj",
-      "ebn", "ebp", "s00", "s01", "s04", "ebk", "ebm", "ebq", "ebr", "s02",
-      "s03", "s06", "ebs", "ebt", "ebw", "ebx", "s08", "s09", "s0d"};
-  EXPECT_EQ(result.count, expected_hashes.size());
-  for (size_t i = 0; i < result.count; ++i) {
-    EXPECT_EQ(span_to_string(result.get(i)), expected_hashes[i]);
-  }
-  EXPECT_EQ(result.precision, 3);
+  check(1, {"7", "k", "e", "s"});
+  check(2, {"7z", "kp", "eb", "s0"});
+  check(3,
+        {"7zh", "7zj", "7zn", "7zp", "kp0", "kp1", "kp4", "kp5", "7zk", "7zm",
+         "7zq", "7zr", "kp2", "kp3", "kp6", "kp7", "7zs", "7zt", "7zw", "7zx",
+         "kp8", "kp9", "kpd", "kpe", "7zu", "7zv", "7zy", "7zz", "kpb", "kpc",
+         "kpf", "kpg", "ebh", "ebj", "ebn", "ebp", "s00", "s01", "s04", "s05",
+         "ebk", "ebm", "ebq", "ebr", "s02", "s03", "s06", "s07", "ebs", "ebt",
+         "ebw", "ebx", "s08", "s09", "s0d", "s0e", "ebu", "ebv", "eby", "ebz",
+         "s0b", "s0c", "s0f", "s0g"});
 }
 
 TEST_F(GeoHashStringTest, BoundingBoxesPolygonWithThreads) {
