@@ -4,8 +4,11 @@
 // BSD-style license that can be found in the LICENSE file.
 #pragma once
 
+#include <bit>
 #include <cmath>
 #include <concepts>
+#include <cstdint>
+#include <limits>
 #include <numbers>
 #include <type_traits>
 #include <utility>
@@ -218,8 +221,15 @@ constexpr auto pow(const T &x) -> T {
 /// @brief Fast calculation of 2^n
 /// @param[in] exponent Exponent value
 /// @return 2 raised to the power of exponent
-__CONSTEXPR auto power2(int32_t exponent) noexcept -> double {
-  return std::exp2(static_cast<double>(exponent));
+constexpr auto power2(int32_t exponent) noexcept -> double {
+  if (exponent >= -1022 && exponent <= 1023) [[likely]] {
+    return std::bit_cast<double>(static_cast<uint64_t>(exponent + 1023) << 52U);
+  }
+  if (exponent >= -1074 && exponent < -1022) {
+    return std::bit_cast<double>(uint64_t{1}
+                                 << static_cast<unsigned>(exponent + 1074));
+  }
+  return exponent > 1023 ? std::numeric_limits<double>::infinity() : 0.0;
 }
 
 /// @brief Fast calculation of 10^n using exponentiation by squaring
