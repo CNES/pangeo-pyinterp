@@ -3,7 +3,9 @@ dependencies:
   - cxx-compiler
   - libboost-devel
   - cmake
-  - coverage
+  # 7.18.0 anchors LCOV functions on docstrings without a matching line record.
+  # Use the last working exporter with genhtml until both agree on these ranges.
+  - coverage=7.17.3
   - dask
   - gtest
   - numba
