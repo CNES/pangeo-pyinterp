@@ -110,7 +110,7 @@ def interpolate(
         xi,  # type: ignore[arg-type]
         config=config,
     )
-    r = core.univariate(
+    r = core.univariate(  # type: ignore[assignment]
         core.Grid(x_axis, r),
         xi,  # type: ignore[arg-type]
         config=config,
@@ -826,7 +826,9 @@ def calculate_swath(
         np.arange(half_swath, dtype=float) * along_track_resolution + half_gap
     )
     x_ac = np.hstack((-np.flip(x_ac), x_ac)) * 1e3
-    x_ac = np.full((len(half_orbit), x_ac.size), x_ac)
+    x_ac_2d: NDArray2DFloat64 = np.full(
+        (len(half_orbit), x_ac.size), x_ac, dtype=np.float64
+    )
 
     lon, lat = core.geometry.satellite.calculate_swath(
         half_orbit.lon_nadir,
@@ -845,5 +847,5 @@ def calculate_swath(
         half_orbit.equator_coordinates,
         lon,
         lat,
-        x_ac,
+        x_ac_2d,
     )

@@ -65,7 +65,7 @@ TimeMethod = Literal["linear", "nearest"]
 Blend = Literal["columns", "results"]
 
 #: A date: ``numpy.datetime64``, or an integer in the unit of the series.
-DateLike = np.datetime64 | np.timedelta64 | int
+DateLike = np.datetime64 | np.timedelta64 | np.integer | int
 
 #: A duration: ``numpy.timedelta64``, an integer in the unit of the series,
 #: or None.

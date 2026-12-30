@@ -338,14 +338,19 @@ auto mask_cell(const geometry::geographic::Box &envelope,
 
 // ============================================================================//
 
-// Return all GeoHash codes selected by the mask.
-static auto select_cell(double lng_err, double lat_err,
-                        const geometry::geographic::Point &point_sw,
-                        size_t lon_step, size_t lat_step, uint32_t bits,
-                        uint32_t precision, const Matrix<bool> &mask)
+// Return the GeoHash codes of the cells of the grid selected by the predicate.
+//
+// The bits of the longitude and the latitude alternate in a code, the first one
+// being a bit of the longitude. A code is moved to the next cell of an axis by
+// subtracting the mask of the bits of this axis, then keeping these bits only:
+// this adds one to the coordinate, and wraps the longitude at 180 degrees.
+template <typename Selected>
+auto select_cell(const uint64_t hash_sw, const size_t lon_step,
+                 const size_t lat_step, const uint32_t precision,
+                 const size_t size, const Selected &selected)
     -> Vector<uint64_t> {
-  // Count the number of cells that are enclosed by the polygon
-  auto size = mask.cast<uint64_t>().sum();
+  const auto lon_mask = 0xAAAAAAAAAAAAAAAAULL >> (64U - precision);
+  const auto lat_mask = 0x5555555555555555ULL >> (64U - precision);
 
   // Allocates the result
   auto result = allocate_array(size);
@@ -353,16 +358,16 @@ static auto select_cell(double lng_err, double lat_err,
   // For each cell of the grid, if it is selected, we add the code to the
   // result
   size_t result_ix = 0;
+  auto lat_code = hash_sw & lat_mask;
   for (size_t lat = 0; lat < lat_step; ++lat) {
-    auto point = geometry::geographic::Point(
-        0, point_sw.lat() + static_cast<double>(lat) * lat_err);
-
+    auto lon_code = hash_sw & lon_mask;
     for (size_t lon = 0; lon < lon_step; ++lon) {
-      if (mask(lon, lat)) {
-        point.lon() = point_sw.lon() + static_cast<double>(lon) * lng_err;
-        result(result_ix++) = int64::encode(point, bits);
+      if (selected(lon, lat)) {
+        result(result_ix++) = lon_code | lat_code;
       }
+      lon_code = (lon_code - lon_mask) & lon_mask;
     }
+    lat_code = (lat_code - lat_mask) & lat_mask;
   }
   return result;
 }
@@ -407,28 +412,26 @@ auto bounding_boxes_impl(const Geometry &geometry, uint32_t precision,
   // Compute envelope safely, handling anti-meridian cases
   auto envelope = safe_envelope(geometry);
 
-  // Grid resolution in degrees
-  const auto [lng_err, lat_err] = error_with_precision(precision);
-
   // Property of the grid
   auto [hash_sw, lon_step, lat_step] = grid_properties(envelope, precision);
-  const auto point_sw = decode(hash_sw, precision, false);
 
-  Matrix<bool> mask;
   if constexpr (std::is_same_v<Geometry, geometry::geographic::Box>) {
     // If the geometry is a box, all cells are selected
-    mask = Matrix<bool>(lon_step, lat_step);
-    mask.setConstant(true);
+    return select_cell(hash_sw, lon_step, lat_step, precision,
+                       lon_step * lat_step,
+                       [](size_t, size_t) -> bool { return true; });
   } else {
     // Otherwise, calculates the intersection mask between the geometry and the
-    // GeoHash grid
-    mask = mask_cell(envelope, geometry, lng_err, lat_err, point_sw, lon_step,
-                     lat_step, precision, num_threads);
+    // GeoHash grid, and selects the cells that intersect the geometry
+    const auto [lng_err, lat_err] = error_with_precision(precision);
+    const auto point_sw = decode(hash_sw, precision, false);
+    const auto mask = mask_cell(envelope, geometry, lng_err, lat_err, point_sw,
+                                lon_step, lat_step, precision, num_threads);
+    return select_cell(
+        hash_sw, lon_step, lat_step, precision,
+        mask.template cast<size_t>().sum(),
+        [&mask](size_t lon, size_t lat) -> bool { return mask(lon, lat); });
   }
-
-  // Finally, selects the geohashes that are enclosed in the geometry
-  return select_cell(lng_err, lat_err, point_sw, lon_step, lat_step, precision,
-                     precision, mask);
 }
 
 // ============================================================================
