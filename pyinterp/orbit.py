@@ -800,8 +800,8 @@ def calculate_swath(
         bbox: Bounding box of the pass. Defaults to the whole Earth.
         across_track_resolution: Distance, in km, between two points across
             track direction. Defaults to 2 km.
-        along_track_resolution: Distance, in km, between two points along track
-            direction. Defaults to 2 km.
+        along_track_resolution: Not used, kept for compatibility: the distance
+            between two points along track direction is that of the half-orbit.
         half_swath: Distance, in km, between the nadir and the center of the
             last pixel of the swath. Defaults to 70 km.
         half_gap: Distance, in km, between the nadir and the center of the
@@ -815,7 +815,6 @@ def calculate_swath(
 
     """
     across_track_resolution = across_track_resolution or 2.0
-    along_track_resolution = along_track_resolution or 2
     half_swath = half_swath or 70.0
     half_gap = half_gap or 2.0
 
@@ -823,7 +822,7 @@ def calculate_swath(
     # Number of points in half of the swath
     half_swath = int((half_swath - half_gap) / across_track_resolution) + 1
     x_ac = (
-        np.arange(half_swath, dtype=float) * along_track_resolution + half_gap
+        np.arange(half_swath, dtype=float) * across_track_resolution + half_gap
     )
     x_ac = np.hstack((-np.flip(x_ac), x_ac)) * 1e3
     x_ac_2d: NDArray2DFloat64 = np.full(

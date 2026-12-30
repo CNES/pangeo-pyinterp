@@ -326,3 +326,48 @@ def test_calculate_swath_real_call(pass_object: Pass) -> None:
     assert swath is not None
     # Swath should be a Swath object with data
     assert hasattr(swath, "lon_nadir") or hasattr(swath, "__len__")
+
+
+@pytest.mark.parametrize(
+    ("across_track_resolution", "along_track_resolution"),
+    [(2.0, 2.0), (5.0, 2.0), (2.0, 6.0)],
+)
+def test_calculate_swath_across_track_distance(
+    across_track_resolution: float,
+    along_track_resolution: float,
+) -> None:
+    """The across track distances are those of the pixels to the nadir."""
+    # The direction of the satellite is estimated from the neighboring points:
+    # the track must be sampled finely for the swath to be perpendicular to it.
+    lat_nadir = np.linspace(-20.0, 20.0, 60)
+    half_orbit = Pass(
+        10.0 + 0.2 * lat_nadir,
+        lat_nadir,
+        np.arange(lat_nadir.size).astype("timedelta64[s]"),
+        np.zeros(lat_nadir.size),
+        EquatorCoordinates(10.0, np.datetime64("2024-01-01")),
+    )
+    swath = calculate_swath(
+        half_orbit,
+        across_track_resolution=across_track_resolution,
+        along_track_resolution=along_track_resolution,
+        half_swath=70.0,
+        half_gap=2.0,
+    )
+    assert swath.x_ac.shape == swath.lon.shape
+
+    # Great-circle distance, on a sphere, between the nadir and the pixels
+    nadir = np.radians(swath.lat_nadir)[:, np.newaxis]
+    lat = np.radians(swath.lat)
+    delta_lon = np.radians(swath.lon - swath.lon_nadir[:, np.newaxis])
+    distance = (
+        2
+        * 6_371_000.0
+        * np.arcsin(
+            np.sqrt(
+                np.sin((lat - nadir) / 2) ** 2
+                + np.cos(lat) * np.cos(nadir) * np.sin(delta_lon / 2) ** 2
+            )
+        )
+    )
+    np.testing.assert_allclose(np.abs(swath.x_ac), distance, rtol=1e-2)
