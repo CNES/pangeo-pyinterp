@@ -11,9 +11,12 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <random>
 #include <ranges>
+#include <set>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include "pyinterp/geometry/geographic/box.hpp"
@@ -688,6 +691,119 @@ TEST_F(GeoHashInt64Test, BoundingBoxesMatchesEncodedCells) {
       }
     }
   }
+}
+
+// Ring approximating an ellipse, clockwise by default as an exterior ring.
+[[nodiscard]] auto make_ellipse(double lon, double lat, double lon_radius,
+                                double lat_radius, int size,
+                                bool clockwise = true)
+    -> geometry::geographic::Ring {
+  auto ring = geometry::geographic::Ring();
+  for (int ix = 0; ix <= size; ++ix) {
+    const auto angle = (clockwise ? -2.0 : 2.0) * std::numbers::pi *
+                       static_cast<double>(ix % size) / size;
+    ring.push_back(
+        geometry::geographic::Point(lon + lon_radius * std::cos(angle),
+                                    lat + lat_radius * std::sin(angle)));
+  }
+  return ring;
+}
+
+// Codes of the cells of the envelope that intersect the geometry, each cell
+// being tested with the whole geometry.
+template <typename Geometry>
+[[nodiscard]] auto intersecting_cells(const Geometry& geometry,
+                                      const geometry::geographic::Box& envelope,
+                                      uint32_t precision)
+    -> std::vector<uint64_t> {
+  auto result = std::vector<uint64_t>();
+  for (const auto code : bounding_boxes(envelope, precision)) {
+    if (boost::geometry::intersects(bounding_box(code, precision), geometry)) {
+      result.push_back(code);
+    }
+  }
+  return result;
+}
+
+TEST_F(GeoHashInt64Test, BoundingBoxesPolygonMatchesIntersects) {
+  // A polygon with a hole, a polygon whose edges are on the grid lines, a
+  // polygon given in [0, 360], and long edges far from the equator.
+  auto with_hole =
+      geometry::geographic::Polygon(make_ellipse(5.0, 40.0, 21.0, 13.0, 50));
+  with_hole.inners().push_back(make_ellipse(6.0, 41.0, 11.0, 7.0, 20, false));
+  auto aligned = geometry::geographic::Ring();
+  for (const auto& [lon, lat] :
+       std::vector<std::pair<double, double>>{{-22.5, -11.25},
+                                              {-22.5, 22.5},
+                                              {33.75, 22.5},
+                                              {33.75, -11.25},
+                                              {-22.5, -11.25}}) {
+    aligned.push_back(make_point(lon, lat));
+  }
+  const auto polygons = std::vector<geometry::geographic::Polygon>{
+      with_hole,
+      geometry::geographic::Polygon(aligned),
+      geometry::geographic::Polygon(make_ellipse(230.0, 12.0, 17.0, 9.0, 30)),
+      geometry::geographic::Polygon(make_ellipse(20.0, 55.0, 70.0, 25.0, 4)),
+  };
+
+  for (const auto& polygon : polygons) {
+    auto envelope = geometry::geographic::Box();
+    boost::geometry::envelope(polygon, envelope);
+    for (uint32_t precision = 1; precision <= 15; ++precision) {
+      const auto expected = intersecting_cells(polygon, envelope, precision);
+      for (const size_t num_threads : {1, 4}) {
+        const auto codes = bounding_boxes(polygon, precision, num_threads);
+        EXPECT_EQ(std::vector<uint64_t>(codes.begin(), codes.end()), expected)
+            << "precision " << precision << ", " << num_threads << " threads";
+      }
+    }
+  }
+}
+
+TEST_F(GeoHashInt64Test, BoundingBoxesMultiPolygonMatchesIntersects) {
+  auto polygons = geometry::geographic::MultiPolygon();
+  polygons.push_back(
+      geometry::geographic::Polygon(make_ellipse(-20.0, 10.0, 9.0, 6.0, 25)));
+  polygons.push_back(
+      geometry::geographic::Polygon(make_ellipse(15.0, -12.0, 5.0, 8.0, 12)));
+  auto envelope = geometry::geographic::Box();
+  boost::geometry::envelope(polygons, envelope);
+
+  for (uint32_t precision = 1; precision <= 15; ++precision) {
+    const auto codes = bounding_boxes(polygons, precision);
+    EXPECT_EQ(std::vector<uint64_t>(codes.begin(), codes.end()),
+              intersecting_cells(polygons, envelope, precision))
+        << "precision " << precision;
+  }
+}
+
+TEST_F(GeoHashInt64Test, BoundingBoxesPolygonWithVertexAtPole) {
+  // The hole is crossed by the meridian -22.5, that of the vertex at the pole.
+  // Its cells are outside of the polygon, on this meridian as elsewhere.
+  auto ring = geometry::geographic::Ring();
+  for (const auto& [lon, lat] :
+       std::vector<std::pair<double, double>>{{80.0, -10.0},
+                                              {60.0, -70.0},
+                                              {-22.5, -90.0},
+                                              {-90.0, -50.0},
+                                              {-70.0, 15.0},
+                                              {15.0, 35.0},
+                                              {80.0, -10.0}}) {
+    ring.push_back(make_point(lon, lat));
+  }
+  auto polygon = geometry::geographic::Polygon(ring);
+  polygon.inners().push_back(make_ellipse(-15.0, -30.0, 25.0, 15.0, 40, false));
+
+  constexpr uint32_t precision = 14;
+  const auto codes = bounding_boxes(polygon, precision);
+  const auto selected = std::set<uint64_t>(codes.begin(), codes.end());
+  for (const auto lon : {-24.0, -21.0, -18.0, -10.0}) {
+    EXPECT_FALSE(selected.contains(encode(make_point(lon, -30.0), precision)))
+        << "longitude " << lon;
+  }
+  EXPECT_TRUE(selected.contains(encode(make_point(-22.0, -60.0), precision)));
+  EXPECT_TRUE(selected.contains(encode(make_point(40.0, -30.0), precision)));
 }
 
 TEST_F(GeoHashInt64Test, BoundingBoxesIncreasesPrecision) {

@@ -8,6 +8,7 @@
 #include <format>
 #include <stdexcept>
 #include <type_traits>
+#include <vector>
 
 #include "pyinterp/geometry/geographic/box.hpp"
 #if defined(__x86_64__) || defined(_M_X64)
@@ -22,6 +23,7 @@
 #include "pyinterp/eigen.hpp"
 #include "pyinterp/format_byte.hpp"
 #include "pyinterp/geohash/int64.hpp"
+#include "pyinterp/geometry/geographic/segment.hpp"
 #include "pyinterp/parallel_for.hpp"
 
 // Ref: https://mmcloughlin.com/posts/geohash-assembly
@@ -307,27 +309,141 @@ auto grid_properties(const geometry::geographic::Box &box,
 
 // ============================================================================
 
-// Calculate the intersection mask between the geometry and the GeoHash grid.
+// Segment of the boundary of a geometry, with the cells of the grid that it may
+// touch: columns [lon_first, lon_last], counted from the first column of the
+// grid and to be wrapped around the globe, and rows [lat_first, lat_last].
+struct BoundarySegment {
+  geometry::geographic::Segment segment;
+  geometry::geographic::Box envelope;
+  int64_t lon_first;
+  int64_t lon_last;
+  int64_t lat_first;
+  int64_t lat_last;
+};
+
+// Get the segments of the boundary of the geometry.
 template <typename Geometry>
-auto mask_cell(const geometry::geographic::Box &envelope,
-               const Geometry &geometry, double lng_err, double lat_err,
-               const geometry::geographic::Point &point_sw, size_t lon_step,
-               size_t lat_step, uint32_t bits, size_t num_threads)
+auto boundary_segments(const Geometry &geometry, const double lng_err,
+                       const double lat_err,
+                       const geometry::geographic::Point &corner_sw)
+    -> std::vector<BoundarySegment> {
+  auto result = std::vector<BoundarySegment>();
+  boost::geometry::for_each_segment(geometry, [&](const auto &item) -> void {
+    auto segment = geometry::geographic::Segment(
+        {boost::geometry::get<0, 0>(item), boost::geometry::get<0, 1>(item)},
+        {boost::geometry::get<1, 0>(item), boost::geometry::get<1, 1>(item)});
+    auto envelope = geometry::geographic::Box();
+    boost::geometry::envelope(segment, envelope);
+
+    const auto cell = [](const double x, const double origin,
+                         const double step) -> int64_t {
+      return static_cast<int64_t>(std::floor((x - origin) / step));
+    };
+    // One more cell on each side: a cell is closed, it is touched by a segment
+    // lying on its edges, and the envelope is subject to rounding errors.
+    result.push_back(
+        {.segment = segment,
+         .envelope = envelope,
+         .lon_first =
+             cell(envelope.min_corner().lon(), corner_sw.lon(), lng_err) - 1,
+         .lon_last =
+             cell(envelope.max_corner().lon(), corner_sw.lon(), lng_err) + 1,
+         .lat_first =
+             cell(envelope.min_corner().lat(), corner_sw.lat(), lat_err) - 1,
+         .lat_last =
+             cell(envelope.max_corner().lat(), corner_sw.lat(), lat_err) + 1});
+  });
+  return result;
+}
+
+// ============================================================================//
+
+// Calculate the intersection mask between the geometry and the GeoHash grid.
+//
+// A cell intersects the geometry if it is touched by its boundary, or if it is
+// inside. Each segment of the boundary is tested with the cells around it only.
+// The boundary does not pass between two adjacent cells that it does not touch:
+// they are both inside, or both outside, and one test is enough for a run of
+// such cells.
+template <typename Geometry>
+auto mask_cell(const Geometry &geometry, const uint64_t hash_sw,
+               const size_t lon_step, const size_t lat_step,
+               const uint32_t precision, const size_t num_threads)
     -> Matrix<bool> {
+  const auto [lng_err, lat_err] = error_with_precision(precision);
+  const auto corner_sw = bounding_box(hash_sw, precision).min_corner();
+  const auto segments =
+      boundary_segments(geometry, lng_err, lat_err, corner_sw);
+  // Number of columns around the globe
+  const auto num_columns = int64_t{1} << (precision - (precision >> 1U));
+  const auto num_lon = static_cast<int64_t>(lon_step);
+
+  // Is the south-west corner of a cell in the envelope of a segment?
+  const auto in_envelope = [&](const geometry::geographic::Box &envelope,
+                               const int64_t lon, const int64_t lat) -> bool {
+    constexpr auto tolerance = 1e-9;  // degrees
+    const auto x = corner_sw.lon() + static_cast<double>(lon) * lng_err;
+    const auto y = corner_sw.lat() + static_cast<double>(lat) * lat_err;
+    return x >= envelope.min_corner().lon() - tolerance &&
+           x <= envelope.max_corner().lon() + tolerance &&
+           y >= envelope.min_corner().lat() - tolerance &&
+           y <= envelope.max_corner().lat() + tolerance;
+  };
+
   // Allocate the grid result
   auto result = Matrix<bool>(lon_step, lat_step);
+  result.setConstant(false);
 
   parallel_for(
       static_cast<int64_t>(lat_step),
       [&](int64_t start, int64_t end) -> void {
         for (auto lat = start; lat < end; ++lat) {
-          auto point = geometry::geographic::Point(
-              0, point_sw.lat() + static_cast<double>(lat) * lat_err);
+          const auto cell =
+              [&](const int64_t lon) -> geometry::geographic::Box {
+            const auto x = corner_sw.lon() + static_cast<double>(lon) * lng_err;
+            const auto y = corner_sw.lat() + static_cast<double>(lat) * lat_err;
+            const auto west = x >= 180.0 ? x - 360.0 : x;
+            return {{west, y}, {west + lng_err, y + lat_err}};
+          };
 
-          for (size_t lon = 0; lon < lon_step; ++lon) {
-            point.lon() = point_sw.lon() + static_cast<double>(lon) * lng_err;
-            result(lon, lat) = boost::geometry::intersects(
-                bounding_box(encode(point, bits), bits), geometry);
+          // Cells touched by the boundary
+          for (const auto &item : segments) {
+            if (lat < item.lat_first || lat > item.lat_last) {
+              continue;
+            }
+            const auto last =
+                std::min(item.lon_last, item.lon_first + num_columns - 1);
+            for (auto ix = item.lon_first; ix <= last; ++ix) {
+              const auto lon = math::remainder(ix, num_columns);
+              if (lon >= num_lon || result(lon, lat)) {
+                continue;
+              }
+              const auto box = cell(lon);
+              // The test of the segment may miss a cell which is only touched
+              // on its edge: check its corner if it can be on the segment.
+              result(lon, lat) =
+                  !boost::geometry::disjoint(item.segment, box) ||
+                  (in_envelope(item.envelope, ix, lat) &&
+                   boost::geometry::covered_by(box.min_corner(), geometry));
+            }
+          }
+
+          // Runs of cells that are not touched
+          for (int64_t lon = 0; lon < num_lon; ++lon) {
+            if (result(lon, lat)) {
+              continue;
+            }
+            // Any point of the cell would do. Avoid the edges and the center,
+            // which are often on the meridian of a vertex: Boost misplaces the
+            // points on the meridian given to a vertex located at a pole.
+            const auto corner = cell(lon).min_corner();
+            const auto inside = boost::geometry::covered_by(
+                geometry::geographic::Point(corner.lon() + 0.382 * lng_err,
+                                            corner.lat() + 0.382 * lat_err),
+                geometry);
+            for (; lon < num_lon && !result(lon, lat); ++lon) {
+              result(lon, lat) = inside;
+            }
           }
         }
       },
@@ -423,10 +539,8 @@ auto bounding_boxes_impl(const Geometry &geometry, uint32_t precision,
   } else {
     // Otherwise, calculates the intersection mask between the geometry and the
     // GeoHash grid, and selects the cells that intersect the geometry
-    const auto [lng_err, lat_err] = error_with_precision(precision);
-    const auto point_sw = decode(hash_sw, precision, false);
-    const auto mask = mask_cell(envelope, geometry, lng_err, lat_err, point_sw,
-                                lon_step, lat_step, precision, num_threads);
+    const auto mask = mask_cell(geometry, hash_sw, lon_step, lat_step,
+                                precision, num_threads);
     return select_cell(
         hash_sw, lon_step, lat_step, precision,
         mask.template cast<size_t>().sum(),
