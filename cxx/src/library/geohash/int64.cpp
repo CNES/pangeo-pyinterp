@@ -292,8 +292,13 @@ auto grid_properties(const geometry::geographic::Box &box,
 
   // Include a partially covered last cell, but not one that starts exactly at
   // the upper edge. A point or a line still needs one cell on its fixed axis.
-  auto lon_offset = box.max_corner().lon() > box_ne.min_corner().lon() ||
-                    box.max_corner().lon() == 180.0;
+  // The cells are in [-180, 180]: wrap the longitude as encode() does before
+  // comparing it with them.
+  auto lon_max = box.max_corner().lon();
+  if (lon_max < -180.0 || lon_max > 180.0) {
+    lon_max = math::normalize_period(lon_max, -180.0, 360.0);
+  }
+  auto lon_offset = lon_max > box_ne.min_corner().lon() || lon_max == 180.0;
   auto lat_offset = box.max_corner().lat() > box_ne.min_corner().lat() ||
                     box.max_corner().lat() == 90.0;
   return {hash_sw, std::max<size_t>(1, lon_step + lon_offset),

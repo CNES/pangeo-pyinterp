@@ -421,6 +421,22 @@ TEST_F(GeoHashStringTest, BoundingBoxesOnGridLines) {
   EXPECT_EQ(span_to_string(column.get(1)), "u");
 }
 
+TEST_F(GeoHashStringTest, BoundingBoxesLongitudesOutsideOfGeoHashRange) {
+  // The same box gives the same cells whatever the convention used for the
+  // longitudes, on the grid lines (-90) as well as inside a cell (-80).
+  for (const auto lon_max : {-90.0, -80.0}) {
+    const auto expected =
+        bounding_boxes(geometry::geographic::Box({-135, 0}, {lon_max, 45}), 1);
+    ASSERT_EQ(expected.count, lon_max == -90.0 ? 1 : 2);
+    for (const auto shift : {-360.0, 360.0}) {
+      const auto result = bounding_boxes(
+          geometry::geographic::Box({-135 + shift, 0}, {lon_max + shift, 45}),
+          1);
+      EXPECT_EQ(result.buffer, expected.buffer);
+    }
+  }
+}
+
 TEST_F(GeoHashStringTest, BoundingBoxesNulloptGlobal) {
   // No box = global coverage
   auto result = bounding_boxes(std::nullopt, 1);
