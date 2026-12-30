@@ -29,10 +29,12 @@ using NeighborHashes = Eigen::Matrix<uint64_t, 8, 1>;
 /// @return A tuple containing the longitude and latitude error in degrees
 [[nodiscard]] constexpr auto error_with_precision(
     const uint32_t precision) noexcept -> std::tuple<double, double> {
-  auto lat_bits = static_cast<int32_t>(precision >> 1U);
-  auto lng_bits = static_cast<int32_t>(precision - lat_bits);
+  auto lat_bits = precision >> 1U;
+  auto lng_bits = precision - lat_bits;
 
-  return {360 * math::power2(-lng_bits), 180 * math::power2(-lat_bits)};
+  // Dividing by a power of two is exact, and faster than calling std::exp2.
+  return {360.0 / static_cast<double>(uint64_t{1} << lng_bits),
+          180.0 / static_cast<double>(uint64_t{1} << lat_bits)};
 }
 
 /// @brief Encode a geographic point into an integer geohash

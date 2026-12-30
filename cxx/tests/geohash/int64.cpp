@@ -14,6 +14,7 @@
 #include <random>
 #include <ranges>
 #include <tuple>
+#include <vector>
 
 #include "pyinterp/geometry/geographic/box.hpp"
 #include "pyinterp/geometry/geographic/spheroid.hpp"
@@ -655,6 +656,38 @@ TEST_F(GeoHashInt64Test, BoundingBoxesSingleCell) {
 
   // Should have at least 1 box
   EXPECT_GE(boxes.size(), 1u);
+}
+
+TEST_F(GeoHashInt64Test, BoundingBoxesMatchesEncodedCells) {
+  // The codes are those of the centers of the cells, from west to east, then
+  // from south to north, whatever the parity of the precision. The second box
+  // is given in [0, 360], the third one touches the upper limits of the grid.
+  const auto boxes = std::vector<geometry::geographic::Box>{
+      {make_point(-12.0, -7.0), make_point(9.0, 11.0)},
+      {make_point(190.0, 20.0), make_point(215.0, 41.0)},
+      {make_point(151.0, 62.0), make_point(180.0, 90.0)},
+  };
+  for (const auto& box : boxes) {
+    for (uint32_t precision = 1; precision <= 17; ++precision) {
+      const auto [hash_sw, lon_step, lat_step] =
+          grid_properties(box, precision);
+      const auto [lon_err, lat_err] = error_with_precision(precision);
+      const auto origin = decode(hash_sw, precision, false);
+      const auto codes = bounding_boxes(box, precision);
+      ASSERT_EQ(codes.size(), lon_step * lat_step);
+
+      Eigen::Index ix = 0;
+      for (size_t lat = 0; lat < lat_step; ++lat) {
+        for (size_t lon = 0; lon < lon_step; ++lon) {
+          const auto center =
+              make_point(origin.lon() + static_cast<double>(lon) * lon_err,
+                         origin.lat() + static_cast<double>(lat) * lat_err);
+          ASSERT_EQ(codes[ix++], encode(center, precision))
+              << "precision " << precision << ", cell " << lon << ", " << lat;
+        }
+      }
+    }
+  }
 }
 
 TEST_F(GeoHashInt64Test, BoundingBoxesIncreasesPrecision) {
