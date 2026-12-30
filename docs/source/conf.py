@@ -10,7 +10,8 @@ from types import CoroutineType, FunctionType, MethodType
 from typing import Any, TypeIs
 from collections.abc import Callable
 
-from sphinx.util import inspect as sphinx_inspect
+from sphinx.application import Sphinx
+from sphinx.util import inspect as sphinx_inspect, logging as sphinx_logging
 
 
 # Where this file is located
@@ -263,7 +264,7 @@ sphinx_gallery_conf = {
     "examples_dirs": [HERE.parent.parent.joinpath("examples")],
     "filename_pattern": r"[\\\/]ex_",
     # Run the examples with as many processes as sphinx-build -j, which
-    # requires joblib.
+    # requires joblib. See download_natural_earth for the data they share.
     "parallel": importlib.util.find_spec("joblib") is not None,
     "pypandoc": False,
     "subsection_order": "_gallery_order.section_key",
@@ -297,8 +298,42 @@ if not README.exists() or README.read_text(encoding="utf-8") != _contents:
     README.write_text(_contents, encoding="utf-8")
 
 
-def setup(app: object) -> None:
+# Cartopy features drawn by the examples: add here any other one they use.
+NATURAL_EARTH_FEATURES = ("BORDERS", "COASTLINE", "LAND", "OCEAN")
+
+
+def download_natural_earth(app: Sphinx) -> None:
+    """Download the Natural Earth data before running the gallery.
+
+    The examples run in parallel and share the cache of cartopy, which does not
+    lock it: on a cold cache, an example could read a shapefile that another one
+    is still writing. The files already in the cache are not downloaded again.
+    """
+    if not app.config.sphinx_gallery_conf["plot_gallery"]:
+        return
+
+    import cartopy.feature
+    from cartopy.io import shapereader
+
+    for name in NATURAL_EARTH_FEATURES:
+        feature = getattr(cartopy.feature, name)
+        # The scale depends on the extent of each map: get all of them.
+        for scale in ("110m", "50m", "10m"):
+            try:
+                shapereader.natural_earth(scale, feature.category, feature.name)
+            except OSError as err:
+                # Leave it to the examples that need this file to fail.
+                sphinx_logging.getLogger(__name__).warning(
+                    "unable to download %s at %s: %s", feature.name, scale, err
+                )
+
+
+def setup(app: Sphinx) -> None:
     """Set up the Sphinx application."""
+    # Before Sphinx-Gallery, which runs the examples on the same event with the
+    # default priority (500).
+    app.connect("builder-inited", download_natural_earth, priority=400)
+
     # Sphinx inspects all objects in the module and tries to resolve their type
     # (attribute, function, class, module, etc.) by using its own functions in
     # `sphinx.util.inspect`. These functions misidentify certain nanobind

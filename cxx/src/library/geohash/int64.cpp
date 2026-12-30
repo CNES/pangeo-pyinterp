@@ -2,6 +2,7 @@
 //
 // All rights reserved. Use of this source code is governed by a
 // BSD-style license that can be found in the LICENSE file.
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <format>
@@ -281,9 +282,6 @@ auto grid_properties(const geometry::geographic::Box &box,
     return std::make_tuple(hash_sw, 1, 1);
   }
 
-  auto lon_offset = box.max_corner().lon() == 180 ? 1 : 0;
-  auto lat_offset = box.max_corner().lat() == 90 ? 1 : 0;
-
   auto lng_lat_err = error_with_precision(precision);
   auto lon_step = static_cast<size_t>(
       std::round((box_ne.min_corner().lon() - box_sw.min_corner().lon()) /
@@ -292,7 +290,19 @@ auto grid_properties(const geometry::geographic::Box &box,
       std::round((box_ne.min_corner().lat() - box_sw.min_corner().lat()) /
                  (std::get<1>(lng_lat_err))));
 
-  return {hash_sw, lon_step + lon_offset, lat_step + lat_offset};
+  // Include a partially covered last cell, but not one that starts exactly at
+  // the upper edge. A point or a line still needs one cell on its fixed axis.
+  // The cells are in [-180, 180]: wrap the longitude as encode() does before
+  // comparing it with them.
+  auto lon_max = box.max_corner().lon();
+  if (lon_max < -180.0 || lon_max > 180.0) {
+    lon_max = math::normalize_period(lon_max, -180.0, 360.0);
+  }
+  auto lon_offset = lon_max > box_ne.min_corner().lon() || lon_max == 180.0;
+  auto lat_offset = box.max_corner().lat() > box_ne.min_corner().lat() ||
+                    box.max_corner().lat() == 90.0;
+  return {hash_sw, std::max<size_t>(1, lon_step + lon_offset),
+          std::max<size_t>(1, lat_step + lat_offset)};
 }
 
 // ============================================================================
