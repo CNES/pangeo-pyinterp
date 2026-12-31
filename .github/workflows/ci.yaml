@@ -217,7 +217,7 @@ jobs:
           cmake
           cxx-compiler
           dask
-          libboost-devel
+          libboost-devel>=1.93
           make
           numba
           numcodecs

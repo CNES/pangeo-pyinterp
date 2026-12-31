@@ -5,7 +5,7 @@ dependencies:
   - cxx-compiler
   - dask
   - joblib
-  - libboost-devel
+  - libboost-devel >= 1.93
   - matplotlib
   - numba
   - numcodecs
