@@ -49,7 +49,7 @@ can try them with:
 
 If no wheel matches your platform (for example a non-glibc Linux or 32-bit
 Windows), pip builds the library from source. This requires a C++23 compiler
-and Boost 1.90 or later; see :ref:`requirements`. If the build fails, retry
+and Boost 1.93 or later; see :ref:`requirements`. If the build fails, retry
 with increased verbosity to see the compiler output:
 
 .. code-block:: bash

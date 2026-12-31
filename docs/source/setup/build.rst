@@ -61,9 +61,9 @@ Requirements
 * A C++ compiler supporting C++23, for example GCC 12 or later, a recent Clang,
   or a recent MSVC.
 * CMake 3.19 or later. A ``pip`` build fetches it automatically.
-* `Boost <https://www.boost.org/>`_ 1.90 or later (headers only). Most Linux
-  distributions ship an older version; the conda-forge packages
-  ``libboost-devel`` or ``libboost-headers`` are recent enough.
+* `Boost <https://www.boost.org/>`_ 1.93 or later (headers only). Most Linux
+  distributions and Homebrew may ship an older version; the conda-forge
+  packages ``libboost-devel`` or ``libboost-headers`` are recent enough.
 * The Python package ``numpy`` at runtime, ``xarray`` for the xarray backend
   and to run the tests, ``dask`` for the :mod:`pyinterp.dask` helpers, and
   ``setuptools`` 64 or later and ``setuptools-scm`` 8 or later to build.

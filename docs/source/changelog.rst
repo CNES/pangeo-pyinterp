@@ -32,6 +32,15 @@ New Features
 * ``LineString``, ``Ring``, ``MultiPoint`` and ``Polygon`` can be built from a
   list of points or of pairs of coordinates, and ``Polygon`` from two arrays.
 
+Dependencies
+~~~~~~~~~~~~
+
+* **Boost ≥ 1.93**: building from source requires Boost 1.93, the first version
+  that corrects the two errors of Boost.Geometry fixed below and in 2026.11.0.
+  The build no longer corrects a copy of the headers of older versions. The
+  macOS wheels take the Boost headers from conda-forge, like the other wheels,
+  because Homebrew may ship an older version.
+
 Bug Fixes
 ~~~~~~~~~
 
@@ -45,6 +54,13 @@ Bug Fixes
   of their longitudes.
 * ``algorithms.to_wkt`` writes all the digits of the coordinates, which were
   rounded.
+* **Karney strategy on arm64**: ``strategy=KARNEY`` returned wrong or NaN
+  distances and lengths, and missed intersections, for many ordinary inputs on
+  arm64 (Apple Silicon, Linux aarch64). Boost.Geometry 1.92 and earlier convert
+  a negative floating-point number to an unsigned integer, which is undefined
+  and gives 0 on these processors, so the sine and cosine of the angles below
+  -45° were wrong (boostorg/geometry#1498). The other strategies, among them
+  the default one, are not affected.
 
 Breaking Changes
 ~~~~~~~~~~~~~~~~
