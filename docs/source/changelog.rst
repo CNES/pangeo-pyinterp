@@ -94,8 +94,9 @@ Bug Fixes
     pole, such as the gap left by the orbit of a satellite, for the inside of
     the polygon, and the rest for the outside. Such a polygon was not valid if
     it had another hole.
-  * The overlays, and the predicates based on the intersections, could miss
-    intersections near a pole, and return one of the two geometries.
+  * The overlays and the predicates could miss intersections near a pole: the
+    overlays returned one of the two geometries, and the predicates took
+    polygons that overlap for disjoint.
   * The area of a ring surrounding a pole was wrong by one or several
     hemispheres if it crossed the prime meridian three times or more, as a
     coastline can do.
