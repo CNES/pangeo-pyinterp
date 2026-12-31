@@ -61,8 +61,10 @@
       std::pair<NS::MultiPolygon, NS::MultiPolygon>
 
 /// @brief Geometry pairs whose symmetric difference is a list of linestrings
-#define SYMMETRIC_DIFFERENCE_LINESTRING_PAIRS(NS) \
-  std::pair<NS::LineString, NS::LineString>,      \
+#define SYMMETRIC_DIFFERENCE_LINESTRING_PAIRS(NS)     \
+  std::pair<NS::LineString, NS::LineString>,          \
+      std::pair<NS::LineString, NS::MultiLineString>, \
+      std::pair<NS::MultiLineString, NS::LineString>, \
       std::pair<NS::MultiLineString, NS::MultiLineString>
 
 /// @brief Geometry pairs whose intersection is a list of polygons

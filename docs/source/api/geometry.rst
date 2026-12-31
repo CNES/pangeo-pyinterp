@@ -46,7 +46,9 @@ The methods and the functions of ``algorithms`` differ on a few points:
 * the methods never modify the object: ``reversed``, ``corrected`` and
   ``without_duplicates`` return a copy, where ``algorithms.reverse``,
   ``algorithms.correct`` and ``algorithms.unique`` modify their argument;
-* the orientation of the rings does not matter.
+* the orientation of the ``Ring`` objects does not matter. The polygons orient
+  their rings when they are built; one whose rings were modified in place, or a
+  ``reversed`` one, must be ``corrected`` before it is compared.
 
 ``contains`` and ``covers`` are the converse of ``within`` and ``covered_by``.
 Geographic calculations accept the ``spheroid`` and ``strategy`` arguments.
@@ -58,6 +60,13 @@ Other libraries, such as shapely, read the geometries through
 .. note::
    The edges of a geographic ``Box`` follow the parallels, those of a
    ``Polygon`` follow the geodesics.
+
+.. warning::
+   Boost.Geometry handles a hole surrounding a pole the wrong way round: the
+   predicates consider that the hole belongs to the polygon and that the rest
+   does not, and so do the overlays with a geometry that does not cross the
+   rings. The area and the drawing are right. Test the exterior and the hole
+   separately, as two polygons.
 
 Display
 -------

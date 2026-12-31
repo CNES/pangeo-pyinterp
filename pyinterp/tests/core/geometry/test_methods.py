@@ -411,3 +411,87 @@ def test_geo_interface() -> None:
             expected = shape.distance(shapely.Point(xy))
             distance = geom.distance(cartesian.Point(*xy))
             assert distance == pytest.approx(expected), name
+
+
+def test_degenerate_box_at_the_pole() -> None:
+    """A box reduced to a pole has no area."""
+    for lat in (90, -90):
+        box = geographic.Box((0, lat), (10, lat))
+        assert (box & geographic.Polygon(SQUARE)).area() == 0
+
+
+def test_box_crossing_the_antimeridian() -> None:
+    """The conversion of a box keeps its longitudes together."""
+    box = geographic.Box((170, -10), (-170, 10))
+    assert (box | box).area() == pytest.approx(box.area(), rel=1e-4)
+
+
+@SYSTEMS
+def test_points_overlay_with_modified_polygon(
+    system: types.ModuleType,
+) -> None:
+    """The overlays of points handle the same polygons as the others."""
+    point = system.Point(5, 5)
+    polygon = system.Polygon(SQUARE)
+    assert len(point & polygon.reversed()) == 1
+    assert len(point - polygon.reversed()) == 0
+    for empty in (system.Polygon(), system.LineString()):
+        assert len(point & empty) == 0
+        assert len(point - empty) == 1
+
+
+@SYSTEMS
+def test_closest_points_of_empty_geometry(system: types.ModuleType) -> None:
+    """The closest point of an empty geometry is undefined."""
+    with pytest.raises(ValueError, match="no closest point"):
+        system.Point(0, 0).closest_points(system.Polygon())
+
+
+@SYSTEMS
+def test_invalid_mask(system: types.ModuleType) -> None:
+    """The mask is checked, even if a geometry is empty."""
+    polygon = system.Polygon(SQUARE)
+    for other in (polygon, system.Polygon()):
+        with pytest.raises(RuntimeError):
+            polygon.relate(other, "Z********")
+        with pytest.raises(TypeError, match="must be a string"):
+            polygon.relate(other, 1)
+
+
+def test_invalid_options() -> None:
+    """The options are checked, even if the result does not need them."""
+    box = geographic.Box((-180, -90), (180, 90))
+    point = geographic.Point(1, 1)
+    line = geographic.LineString([(0, 0), (1, 1)])
+    polygon = geographic.Polygon(SQUARE)
+    with pytest.raises(TypeError, match="invalid strategy"):
+        box.distance(point, strategy="bad")  # type: ignore[arg-type]
+    for function, args in (
+        (point.intersection, (polygon,)),
+        (polygon.difference, (line,)),
+        (point.distance, (geographic.Polygon(),)),
+        (point.simplify, (1,)),
+        (line.perimeter, ()),
+    ):
+        with pytest.raises(TypeError, match="'spheroids' is not an option"):
+            function(*args, spheroids=None)  # type: ignore[call-arg]
+    with pytest.raises(TypeError, match="not an option of the cartesian"):
+        cartesian.Point(0, 0).distance(
+            cartesian.Point(1, 1),
+            spheroid=None,  # type: ignore[call-arg]
+        )
+
+
+@SYSTEMS
+def test_symmetric_difference_of_lines(system: types.ModuleType) -> None:
+    """The function accepts the lines and their multiple version."""
+    a = system.LineString([(0, 0), (0, 10)])
+    b = system.LineString([(0, 5), (0, 15)])
+    multi = system.MultiLineString
+    function = system.algorithms.symmetric_difference
+    expected = (a ^ b).length()
+    for g1, g2 in ((a, b), (a, multi([b])), (multi([a]), b)):
+        assert sum(line.length() for line in function(g1, g2)) == (
+            pytest.approx(expected)
+        )
+    assert expected == pytest.approx((a - b).length() + (b - a).length())

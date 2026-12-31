@@ -165,3 +165,43 @@ def test_matplotlib_is_optional(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(sys.modules, "matplotlib", None)
     with pytest.raises(ImportError, match=r"pyinterp\[plot\]"):
         cartesian.Point(0, 0).plot()
+
+
+def test_hole_around_the_pole() -> None:
+    """The gap of the polar orbits is drawn up to the pole."""
+    gap = [(lon, 82) for lon in range(0, 360, 30)]
+    polygon = geographic.Polygon(ARCTIC, [gap])
+    ((ring, hole),) = _ShapeBuilder(polygon).shape.areas
+    for xy, latitude in ((ring, 65), (hole, 82)):
+        assert np.ptp(xy[:, 0]) == pytest.approx(360)
+        assert xy[:, 1].min() == pytest.approx(latitude)
+        assert xy[:, 1].max() == 90
+
+
+@SYSTEMS
+def test_undefined_coordinates(system: types.ModuleType) -> None:
+    """The undefined points are not drawn."""
+    points = system.MultiPoint([(0, 0), (np.nan, 1), (2, 2)])
+    svg = points._repr_svg_()
+    assert "nan" not in svg
+    assert svg.count("<circle") == 2
+    assert "<circle" not in system.Point(np.nan, 0)._repr_svg_()
+
+
+def test_style_aliases(pyplot: Any) -> None:  # noqa: ANN401
+    """The transparency applies to an explicit color of the inside."""
+    polygon = cartesian.Polygon(SQUARE)
+    for style in ({"facecolor": "red"}, {"fc": "red"}):
+        (patch,) = polygon.plot(alpha=0.2, ec="blue", **style).patches
+        assert patch.get_facecolor() == (1, 0, 0, 0.2)
+        assert patch.get_edgecolor() == (0, 0, 1, 1)
+    (line,) = cartesian.LineString(SQUARE).plot(c="red", lw=3).lines
+    assert (line.get_color(), line.get_linewidth()) == ("red", 3)
+    pyplot.gcf().canvas.draw()
+
+
+def test_axes_with_another_projection(pyplot: Any) -> None:  # noqa: ANN401
+    """The axes of the other libraries are ordinary axes."""
+    _, ax = pyplot.subplots()
+    ax.projection = "other"
+    assert geographic.Point(0, 0).plot(ax) is ax

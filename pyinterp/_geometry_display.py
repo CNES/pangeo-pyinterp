@@ -95,13 +95,12 @@ def _cut_at(xy: NDArray2DFloat64, longitude: float) -> NDArray2DFloat64:
     return _unwrap(np.vstack((ring, ring[:1])), longitude - 180.0)
 
 
-def _close_at_pole(
-    xy: NDArray2DFloat64, polygon: Geometry
-) -> NDArray2DFloat64:
-    """Extend to the pole the ring of a polygon that surrounds it."""
-    system = polygon._system
-    north = system.algorithms.covered_by(
-        system.module.Point(0.0, _POLE), polygon
+def _close_at_pole(xy: NDArray2DFloat64, ring: Geometry) -> NDArray2DFloat64:
+    """Extend to the pole a ring that surrounds it."""
+    module = ring._system.module
+    # The polygon can have a hole at the pole: only consider the ring
+    north = ring._system.algorithms.covered_by(
+        module.Point(0.0, _POLE), module.Polygon(ring)
     )
     pole = _POLE if north else -_POLE
     return np.vstack((xy, [[xy[-1, 0], pole], [xy[0, 0], pole], xy[0]]))
@@ -124,6 +123,8 @@ class _ShapeBuilder:
         self.add(geom)
 
     def _prepare(self, xy: NDArray2DFloat64) -> NDArray2DFloat64:
+        # The undefined coordinates cannot be drawn
+        xy = xy[np.isfinite(xy).all(axis=1)]
         if not self.system.is_geographic or not len(xy):
             return xy
         xy = _unwrap(xy, self.reference)
@@ -146,8 +147,9 @@ class _ShapeBuilder:
             for part in geom:
                 self.add(part)
         elif isinstance(geom, module.Point):
-            xy = np.array([self.system.xy(geom)])
-            self.shape.points.append(self._prepare(xy))
+            xy = self._prepare(np.array([self.system.xy(geom)]))
+            if len(xy):
+                self.shape.points.append(xy)
         elif isinstance(geom, module.Box):
             # The edges are straight lines in longitude and latitude
             x0, y0 = self.system.xy(geom.min_corner)
@@ -168,27 +170,23 @@ class _ShapeBuilder:
             return
         if len(line) > 1:
             line = self._densify(line)
-        self.shape.lines.append(
-            self._prepare(np.column_stack(line.to_arrays()))
-        )
+        xy = self._prepare(np.column_stack(line.to_arrays()))
+        if len(xy):
+            self.shape.lines.append(xy)
 
     def _add_polygon(self, polygon: Geometry) -> None:
         if not len(polygon.outer):
             return
         dense = self._densify(polygon) if len(polygon.outer) > 1 else polygon
-        exterior, *holes = (
-            np.column_stack(ring.to_arrays())
-            for ring in (dense.outer, *dense.inners)
-            if len(ring)
-        )
-        exterior = self._prepare(exterior)
-        if self.system.is_geographic and _surrounds_pole(exterior):
-            exterior = _cut_at(exterior, self.cut)
-            self.reference = self.cut - _HALF_CIRCLE
-            exterior = _close_at_pole(exterior, polygon)
-        self.shape.areas.append(
-            [exterior, *(self._prepare(hole) for hole in holes)]
-        )
+        rings = (self._ring(ring) for ring in (dense.outer, *dense.inners))
+        self.shape.areas.append([ring for ring in rings if len(ring)])
+
+    def _ring(self, ring: Geometry) -> NDArray2DFloat64:
+        xy = self._prepare(np.column_stack(ring.to_arrays()))
+        if not (self.system.is_geographic and len(xy) and _surrounds_pole(xy)):
+            return xy
+        self.reference = self.cut - _HALF_CIRCLE
+        return _close_at_pole(_cut_at(xy, self.cut), ring)
 
 
 def _svg_path(xy: NDArray2DFloat64, *, close: bool = False) -> str:
@@ -213,7 +211,6 @@ def to_svg(geom: Geometry) -> str:
     head = '<svg xmlns="http://www.w3.org/2000/svg" '
     shape = _ShapeBuilder(geom).shape
     xy = np.concatenate([np.empty((0, 2)), *shape.arrays()])
-    xy = xy[np.isfinite(xy).all(axis=1)]
     if not len(xy):
         return head + 'width="100" height="100"/>'
 
@@ -264,27 +261,36 @@ def _new_axes() -> Axes:
 
 def _area_style(style: dict[str, Any], default: str) -> dict[str, Any]:
     """Get the style of a filled patch."""
-    style = dict(style)
+    from matplotlib.cbook import normalize_kwargs  # noqa: PLC0415
+    from matplotlib.colors import to_rgba  # noqa: PLC0415
+    from matplotlib.patches import Patch  # noqa: PLC0415
+
+    # Resolve the aliases: fc, ec, lw...
+    style = normalize_kwargs(style, Patch)
     color = style.pop("color", default)
     alpha = style.pop("alpha", 0.5)
-    from matplotlib.colors import to_rgba  # noqa: PLC0415
-
+    face = style.pop("facecolor", color)
     # Only the inside is transparent
-    face = color if color == "none" else to_rgba(color, alpha)
+    if not isinstance(face, str) or face != "none":
+        face = to_rgba(face, alpha)
     return {"facecolor": face, "edgecolor": color} | style
 
 
 def _draw(ax: Axes, geom: Geometry, color: str, style: dict[str, Any]) -> None:
     """Draw a geometry on axes."""
+    from matplotlib.cbook import normalize_kwargs  # noqa: PLC0415
+    from matplotlib.lines import Line2D  # noqa: PLC0415
     from matplotlib.patches import PathPatch  # noqa: PLC0415
     from matplotlib.path import Path  # noqa: PLC0415
 
     cut = _HALF_CIRCLE
-    if geom._system.is_geographic and hasattr(ax, "projection"):
+    # Only the axes of cartopy have such a projection
+    parameters = getattr(getattr(ax, "projection", None), "proj4_params", None)
+    if geom._system.is_geographic and parameters is not None:
         import cartopy.crs as ccrs  # noqa: PLC0415
 
         style = {"transform": ccrs.PlateCarree()} | style
-        cut += float(ax.projection.proj4_params.get("lon_0", 0.0))
+        cut += float(parameters.get("lon_0", 0.0))
     shape = _ShapeBuilder(geom, cut).shape
 
     if shape.areas:
@@ -296,13 +302,18 @@ def _draw(ax: Axes, geom: Geometry, color: str, style: dict[str, Any]) -> None:
         # single entry in the legend
         gap = np.full((1, 2), np.nan)
         xy = np.concatenate([a for line in shape.lines for a in (line, gap)])
-        ax.plot(xy[:-1, 0], xy[:-1, 1], **{"color": color} | style)
+        ax.plot(
+            xy[:-1, 0],
+            xy[:-1, 1],
+            **{"color": color} | normalize_kwargs(style, Line2D),
+        )
     if shape.points:
         xy = np.concatenate(shape.points)
         ax.plot(
             xy[:, 0],
             xy[:, 1],
-            **{"color": color, "marker": "o", "linestyle": "none"} | style,
+            **{"color": color, "marker": "o", "linestyle": "none"}
+            | normalize_kwargs(style, Line2D),
         )
     ax.autoscale_view()
 

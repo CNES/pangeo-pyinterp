@@ -40,8 +40,10 @@ Returns:
       std::pair<NS::Polygon, NS::MultiPolygon>
 
 // Macro for linestring geometry pairs that support the symmetric difference
-#define SYMMETRIC_DIFFERENCE_LINESTRING_PAIRS(NS) \
-  std::pair<NS::LineString, NS::LineString>,      \
+#define SYMMETRIC_DIFFERENCE_LINESTRING_PAIRS(NS)     \
+  std::pair<NS::LineString, NS::LineString>,          \
+      std::pair<NS::LineString, NS::MultiLineString>, \
+      std::pair<NS::MultiLineString, NS::LineString>, \
       std::pair<NS::MultiLineString, NS::MultiLineString>
 
 auto init_symmetric_difference(nb::module_& m) -> void {

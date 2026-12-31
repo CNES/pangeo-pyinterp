@@ -124,6 +124,30 @@ def _check(geom: Geometry, other: Geometry) -> None:
         )
 
 
+def _check_options(system: System, options: dict[str, Any]) -> None:
+    """Check the options of an algorithm.
+
+    The functions check them too, but some methods can give their result without
+    calling a function.
+    """
+    module = system.module
+    types = (
+        {
+            "spheroid": module.Spheroid | None,
+            "strategy": module.algorithms.Strategy,
+        }
+        if system.is_geographic
+        else {}
+    )
+    for name, value in options.items():
+        if name not in types:
+            raise TypeError(
+                f"{name!r} is not an option of the {system.name} algorithms"
+            )
+        if not isinstance(value, types[name]):
+            raise TypeError(f"invalid {name}: {value!r}")
+
+
 def _box_to_polygon(box: Geometry) -> Geometry:
     """Convert a box to a polygon.
 
@@ -141,7 +165,7 @@ def _box_to_polygon(box: Geometry) -> Geometry:
             "polygon: split it along a meridian"
         )
     # Boost.Geometry miscalculates the polygons with a vertex at a pole
-    y0, y1 = max(y0, -_NEAR_POLE), min(y1, _NEAR_POLE)
+    y0, y1 = np.clip((y0, y1), -_NEAR_POLE, _NEAR_POLE)
     lon = np.linspace(
         x0, x1, max(2, math.ceil((x1 - x0) / _PARALLEL_STEP) + 1)
     )
@@ -232,10 +256,15 @@ def _compare_with_empty(
     if name == "relation":
         return _relation_with_empty(geom, other)
     if name == "relate":
+        (mask,) = args
+        # Raise the error of Boost.Geometry if the mask is invalid
+        point = geom._system.module.Point()
+        geom._system.algorithms.relate(point, point, mask)
+        # The end of the mask can be omitted
         return all(
             expected in {"*", item} or (expected == "T" and item != "F")
             for item, expected in zip(
-                _relation_with_empty(geom, other), str(args[0]), strict=True
+                _relation_with_empty(geom, other), str(mask), strict=False
             )
         )
     if name == "equals":
@@ -253,6 +282,7 @@ def _binary(
     """Call an algorithm comparing two geometries of any type."""
     _check(geom, other)
     system = geom._system
+    _check_options(system, options)
     is_empty = system.algorithms.is_empty
     if is_empty(geom) or is_empty(other):
         return _compare_with_empty(name, geom, other, *args)
@@ -279,19 +309,21 @@ def _unique_points(system: System, points: Iterable[Geometry]) -> Geometry:
 def _overlay_points(name: str, geom: Geometry, other: Geometry) -> Geometry:
     """Compute an overlay whose first operand is a set of points."""
     system = geom._system
-    covered_by = system.algorithms.covered_by
     points = _parts(geom)
+    other = _collection(other, _dimension(other))
     if name == "intersection":
         return _unique_points(
-            system, (p for p in points if covered_by(p, other))
+            system, (p for p in points if _binary("covered_by", p, other))
         )
-    outside = [p for p in points if not covered_by(p, other)]
+    outside = [p for p in points if not _binary("covered_by", p, other)]
     if name == "difference":
         return _unique_points(system, outside)
     if name == "union":
         return _unique_points(system, points + _parts(other))
     return _unique_points(
-        system, outside + [p for p in _parts(other) if not covered_by(p, geom)]
+        system,
+        outside
+        + [p for p in _parts(other) if not _binary("covered_by", p, geom)],
     )
 
 
@@ -301,6 +333,7 @@ def _overlay(
     """Compute an overlay of two geometries."""
     _check(geom, other)
     system = geom._system
+    _check_options(system, options)
     geom, other = _simple(geom), _simple(other)
     dim1, dim2 = _dimension(geom), _dimension(other)
     if name == "intersection" and dim1 > dim2:
@@ -388,6 +421,8 @@ class GeometryMethods:
 
     def relate(self, other: Geometry, mask: str) -> bool:
         """Tell whether the geometries satisfy a DE-9IM mask."""
+        if not isinstance(mask, str):
+            raise TypeError(f"the mask must be a string, got {mask!r}")
         return _binary("relate", self, other, mask)
 
     def is_empty(self) -> bool:
@@ -427,6 +462,7 @@ class GeometryMethods:
 
     def perimeter(self, **options: object) -> float:
         """Get the perimeter of the areas, zero for points and lines."""
+        _check_options(self._system, options)
         geom = _simple(self)
         if _dimension(geom) != _AREA:
             return 0.0
@@ -467,8 +503,15 @@ class GeometryMethods:
         return self._system.algorithms.convex_hull(self, **options)
 
     def closest_points(self, other: Geometry, **options: object) -> Geometry:
-        """Get the shortest segment from this geometry to the other one."""
+        """Get the shortest segment from this geometry to the other one.
+
+        Raises:
+            ValueError: If one of the geometries is empty.
+
+        """
         _check(self, other)
+        if self.is_empty() or other.is_empty():
+            raise ValueError("an empty geometry has no closest point")
         module = self._system.module
         # Boost.Geometry handles sets of points, not single points
         operands = (
@@ -495,7 +538,11 @@ class GeometryMethods:
         return _resample("densify", self, max_distance, options)
 
     def reversed(self) -> Geometry:
-        """Get a copy of the geometry with its points in reverse order."""
+        """Get a copy of the geometry with its points in reverse order.
+
+        The rings of a reversed polygon are badly oriented: the polygon is not
+        valid and must be :py:meth:`corrected` before it is compared.
+        """
         return _modified_copy("reverse", self)
 
     def corrected(self) -> Geometry:
@@ -662,6 +709,7 @@ def _resample(
 ) -> Geometry:
     """Remove or add vertices to a geometry."""
     system = geom._system
+    _check_options(system, options)
     module = system.module
     unchanged = isinstance(geom, module.Point | module.MultiPoint) or (
         name == "simplify" and isinstance(geom, module.Segment | module.Box)

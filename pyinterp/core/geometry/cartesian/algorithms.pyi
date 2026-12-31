@@ -434,6 +434,8 @@ def to_geojson(
 ) -> str: ...
 def to_wkt(
     geometry: Point
+    | Segment
+    | Box
     | LineString
     | Ring
     | Polygon
@@ -443,13 +445,8 @@ def to_wkt(
 ) -> str: ...
 @overload
 def symmetric_difference(
-    geometry1: LineString,
-    geometry2: LineString,
-) -> list[LineString]: ...
-@overload
-def symmetric_difference(
-    geometry1: MultiLineString,
-    geometry2: MultiLineString,
+    geometry1: LineString | MultiLineString,
+    geometry2: LineString | MultiLineString,
 ) -> list[LineString]: ...
 @overload
 def symmetric_difference(

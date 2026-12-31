@@ -158,7 +158,8 @@ class WktWriter {
   template <typename Polygon>
   auto write_rings(const Polygon& polygon) -> void {
     text_ += "(";
-    if (!polygon.outer().empty()) {
+    // An empty exterior is only written before the holes
+    if (!polygon.outer().empty() || !polygon.inners().empty()) {
       write_points(polygon.outer(), true);
     }
     for (const auto& ring : polygon.inners()) {
@@ -192,13 +193,20 @@ template <typename Geometry>
 [[nodiscard]] auto wkt_repr(const Geometry& geometry) -> std::string {
   constexpr size_t kMaxLength = 78;
   constexpr std::string_view kEllipsis = "...";
-  auto writer = WktWriter{kMaxLength};
+  constexpr std::string_view kPolygon = "POLYGON";
+  constexpr std::string_view kRing = "RING";
+  constexpr auto kIsRing =
+      std::same_as<typename boost::geometry::tag<Geometry>::type,
+                   boost::geometry::ring_tag>;
+  // The text of a ring is shortened below: the writer must not stop before the
+  // remaining text exceeds the limit, which tells that it is truncated.
+  auto writer = WktWriter{kIsRing ? kMaxLength + kPolygon.size() - kRing.size()
+                                  : kMaxLength};
   writer.write(geometry);
   auto text = writer.text();
-  if constexpr (std::same_as<typename boost::geometry::tag<Geometry>::type,
-                             boost::geometry::ring_tag>) {
+  if constexpr (kIsRing) {
     // A ring has no WKT of its own: do not mistake it for a polygon.
-    text.replace(0, std::string_view("POLYGON").size(), "RING");
+    text.replace(0, kPolygon.size(), kRing);
   }
   if (text.size() > kMaxLength) {
     text.resize(kMaxLength - kEllipsis.size());

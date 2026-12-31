@@ -9,7 +9,6 @@
 #include <optional>
 #include <vector>
 
-#include "pyinterp/geometry/geographic/algorithms/difference.hpp"
 #include "pyinterp/geometry/geographic/algorithms/strategy.hpp"
 #include "pyinterp/geometry/geographic/multi_polygon.hpp"
 #include "pyinterp/geometry/geographic/polygon.hpp"

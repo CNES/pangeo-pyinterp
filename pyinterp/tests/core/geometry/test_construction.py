@@ -184,3 +184,30 @@ def test_pickle(system: types.ModuleType) -> None:
     """The pickled polygons are unchanged."""
     polygon = system.Polygon(SQUARE, [HOLE])
     assert pickle.loads(pickle.dumps(polygon)) == polygon
+
+
+@SYSTEMS
+def test_repr_tells_when_it_is_truncated(system: types.ModuleType) -> None:
+    """No point is dropped silently, whatever the length of the text."""
+    for name in ("LineString", "Ring", "MultiPoint"):
+        cls = getattr(system, name)
+        for size in range(4, 30):
+            for digits in range(1, 6):
+                step = 10.0**-digits
+                geom = cls([(1 + i * step, i % 7) for i in range(size)])
+                text = repr(geom)
+                assert len(text) <= 80
+                if "..." not in text:
+                    expected = system.algorithms.to_wkt(geom)
+                    if name == "Ring":
+                        expected = expected.replace("POLYGON", "RING")
+                    assert text == f"<{expected}>"
+
+
+@SYSTEMS
+def test_wkt_of_holes_without_exterior(system: types.ModuleType) -> None:
+    """The holes are not mistaken for the exterior."""
+    polygon = system.Polygon(SQUARE, [HOLE])
+    polygon.outer = system.Ring()
+    text = system.algorithms.to_wkt(polygon)
+    assert text == "POLYGON((),(2 2,4 2,4 4,2 4,2 2))"

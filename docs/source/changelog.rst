@@ -23,8 +23,8 @@ New Features
   extra installs matplotlib.
 * **More pairs of geometries**: the predicates and ``distance`` of the
   ``algorithms`` modules accept all the pairs of ``Point``, ``LineString``,
-  ``Polygon`` and their multiple versions (``within`` and ``covered_by``, those
-  whose first geometry does not have a greater dimension than the second one);
+  ``Polygon`` and their multiple versions (``within`` and ``covered_by`` return
+  ``False`` if the first geometry has a greater dimension than the second one);
   ``intersection`` and ``difference`` accept ``MultiLineString`` and the
   linestrings cut by areas.
 * ``algorithms.symmetric_difference`` is new, and ``algorithms.to_wkt`` accepts
@@ -68,8 +68,9 @@ Breaking Changes
 * The order of the vertices of a polygon can differ from that of the rings it
   was built from. A geographic polygon surrounding a pole always designates the
   smallest of the two areas bounded by its ring.
-* The geometries that can be modified are no longer hashable: only ``Point``
-  and ``Box`` are.
+* The geometries made of several points are no longer hashable: only ``Point``
+  and ``Box`` are. Do not modify them while they are in a set or the keys of a
+  dictionary.
 * ``repr`` gives the shortened WKT of the lines, of the polygons and of the
   collections: ``<LINESTRING(0 0,5 5)>`` instead of ``LineString(2 points)``.
 

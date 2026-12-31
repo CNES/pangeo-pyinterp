@@ -75,22 +75,26 @@ class _Geometry:
     def is_valid(self, *, return_reason: Literal[True]) -> tuple[bool, str]: ...
     def area(
         self,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> float: ...
     def length(
         self,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> float: ...
     def perimeter(
         self,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> float: ...
     def distance(
         self,
         other: _Geometry,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> float: ...
@@ -98,24 +102,28 @@ class _Geometry:
     def envelope(self) -> Box: ...
     def convex_hull(
         self,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> Polygon: ...
     def closest_points(
         self,
         other: _Geometry,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> Segment: ...
     def simplify(
         self,
         max_distance: float,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> Self: ...
     def densify(
         self,
         max_distance: float,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> Any: ...
@@ -125,24 +133,28 @@ class _Geometry:
     def intersection(
         self,
         other: _Geometry,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> _Multi: ...
     def union(
         self,
         other: _Geometry,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> _Multi: ...
     def difference(
         self,
         other: _Geometry,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> _Multi: ...
     def symmetric_difference(
         self,
         other: _Geometry,
+        *,
         spheroid: Spheroid | None = None,
         strategy: algorithms.Strategy = ...,
     ) -> _Multi: ...
@@ -211,7 +223,7 @@ class LineString(_Geometry):
     @overload
     def __init__(
         self,
-        coordinates: collections.abc.Iterable[Point | tuple[float, float]],
+        points: collections.abc.Iterable[Point | tuple[float, float]],
     ) -> None: ...
     def append(self, point: Point) -> None: ...
     def clear(self) -> None: ...
@@ -309,7 +321,10 @@ class Polygon(_Geometry):
     def __init__(
         self,
         exterior: collections.abc.Iterable[Point | tuple[float, float]],
-        interiors: collections.abc.Sequence[Ring] | None = ...,
+        interiors: collections.abc.Sequence[
+            collections.abc.Iterable[Point | tuple[float, float]]
+        ]
+        | None = ...,
     ) -> None: ...
     def append(self, ring: Ring) -> None: ...
     def clear(self) -> None: ...
@@ -327,7 +342,7 @@ class Ring(_Geometry):
     @overload
     def __init__(
         self,
-        coordinates: collections.abc.Iterable[Point | tuple[float, float]],
+        points: collections.abc.Iterable[Point | tuple[float, float]],
     ) -> None: ...
     def append(self, point: Point) -> None: ...
     def clear(self) -> None: ...
