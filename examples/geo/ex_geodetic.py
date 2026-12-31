@@ -27,12 +27,10 @@ from pyinterp.geometry.geographic import Box, LineString, Point, Polygon
 # Building the geometries
 # -----------------------
 # The lines and the polygons are built from pairs of coordinates, or from one
-# array per coordinate. In a notebook, a geometry alone on the last line of a
-# cell is drawn.
+# array per coordinate.
 basin = Polygon([(-60, 20), (-20, 15), (-10, 45), (-50, 50)])
 track = LineString([(-70, 5), (-40, 35), (0, 55)])
 box = Box((-45, 25), (-25, 60))
-basin
 
 # %%
 # Comparing them
@@ -60,6 +58,11 @@ print(f"{inside.simplify(1000).length() / 1000:.0f} km of track in the basin")
 
 selection = basin - box
 print(f"{selection.area() / basin.area():.0%} of the basin is out of the box")
+
+# %%
+# In a notebook, the geometry returned by the last line of a cell is drawn. This
+# page only shows its text.
+basin.difference(box)
 
 # %%
 # Drawing them

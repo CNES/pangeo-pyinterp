@@ -120,9 +120,10 @@ ax.legend(loc="lower left")
 matplotlib.pyplot.show()
 
 # %%
-# In a notebook, a geometry alone on the last line of a cell is drawn, in red
-# if it is not valid.
-basin
+# In a notebook, the geometry returned by the last line of a cell is drawn, in
+# red if it is not valid, like this polygon whose edges cross. This page only
+# shows its text.
+Polygon([(0, 0), (10, 10), (10, 0), (0, 10)])
 
 # %%
 # Text formats
