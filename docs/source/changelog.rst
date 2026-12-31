@@ -54,6 +54,20 @@ Bug Fixes
   of their longitudes.
 * ``algorithms.to_wkt`` writes all the digits of the coordinates, which were
   rounded.
+* **Geographic polygons around a pole**: four errors of Boost.Geometry are
+  corrected.
+
+  * The predicates, the distances and the overlays took a hole surrounding a
+    pole, such as the gap left by the orbit of a satellite, for the inside of
+    the polygon, and the rest for the outside. Such a polygon was not valid if
+    it had another hole.
+  * The overlays, and the predicates based on the intersections, could miss
+    intersections near a pole, and return one of the two geometries.
+  * The area of a ring surrounding a pole was wrong by one or several
+    hemispheres if it crossed the prime meridian three times or more, as a
+    coastline can do.
+  * The envelope of a ring surrounding a pole did not always contain the pole,
+    in which case the overlays lost the holes located there.
 * **Karney strategy on arm64**: ``strategy=KARNEY`` returned wrong or NaN
   distances and lengths, and missed intersections, for many ordinary inputs on
   arm64 (Apple Silicon, Linux aarch64). Boost.Geometry 1.92 and earlier convert

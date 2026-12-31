@@ -61,13 +61,6 @@ Other libraries, such as shapely, read the geometries through
    The edges of a geographic ``Box`` follow the parallels, those of a
    ``Polygon`` follow the geodesics.
 
-.. warning::
-   Boost.Geometry handles a hole surrounding a pole the wrong way round: the
-   predicates consider that the hole belongs to the polygon and that the rest
-   does not, and so do the overlays with a geometry that does not cross the
-   rings. The area and the drawing are right. Test the exterior and the hole
-   separately, as two polygons.
-
 Display
 -------
 The notebooks draw the geometries, in red if they are not valid. The ``plot``

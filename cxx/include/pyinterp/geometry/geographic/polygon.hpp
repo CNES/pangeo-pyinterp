@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "pyinterp/geometry/geographic/point.hpp"
+#include "pyinterp/geometry/geographic/point_in_ring.hpp"
 #include "pyinterp/geometry/geographic/ring.hpp"
 #include "pyinterp/geometry/polygon.hpp"
 
@@ -78,3 +79,33 @@ struct interior_rings<pyinterp::geometry::geographic::Polygon> {
 };
 
 }  // namespace boost::geometry::traits
+
+namespace boost::geometry::detail_dispatch::within {
+
+/// @brief Position of a point relative to a geographic polygon, whose exterior
+/// is clockwise and whose holes are counterclockwise
+template <>
+struct point_in_geometry<pyinterp::geometry::geographic::Polygon, polygon_tag> {
+  template <typename Point, typename Strategies>
+  static auto apply(const Point& point,
+                    const pyinterp::geometry::geographic::Polygon& polygon,
+                    const Strategies& strategies) -> int {
+    namespace detail = pyinterp::geometry::geographic::detail;
+
+    const auto position =
+        detail::point_in_ring<clockwise>(point, polygon.outer(), strategies);
+    if (position != 1) {
+      return position;
+    }
+    for (const auto& hole : polygon.inners()) {
+      const auto in_hole =
+          detail::point_in_ring<counterclockwise>(point, hole, strategies);
+      if (in_hole != -1) {
+        return -in_hole;
+      }
+    }
+    return 1;
+  }
+};
+
+}  // namespace boost::geometry::detail_dispatch::within

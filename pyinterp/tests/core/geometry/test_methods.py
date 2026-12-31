@@ -495,3 +495,156 @@ def test_symmetric_difference_of_lines(system: types.ModuleType) -> None:
             pytest.approx(expected)
         )
     assert expected == pytest.approx((a - b).length() + (b - a).length())
+
+
+def _parallel(
+    lat: float, step: int = 30, first: int = 0
+) -> list[tuple[float, float]]:
+    """Get a ring surrounding the pole."""
+    return [(lon, lat) for lon in range(first, first + 360, step)]
+
+
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize("order", [1, -1])
+@pytest.mark.parametrize("multi", [False, True])
+def test_hole_around_the_pole(sign: int, order: int, multi: bool) -> None:
+    """The gap at the pole does not belong to the polygon."""
+    polygon = geographic.Polygon(
+        _parallel(sign * 60), [_parallel(sign * 82)[::order]]
+    )
+    geom = geographic.MultiPolygon([polygon]) if multi else polygon
+    assert geom.is_valid()
+    for lat, inside in ((90, False), (85, False), (72, True), (40, False)):
+        for lon in (0, 10, 185):
+            point = geographic.Point(lon, sign * lat)
+            assert geom.covers(point) is inside
+            assert geom.contains(point) is inside
+            assert point.within(geom) is inside
+            assert geom.disjoint(point) is not inside
+            assert (geom.distance(point) == 0) is inside
+            assert len(point & geom) == inside
+            points = geographic.MultiPoint([point])
+            assert (geom.distance(points) == 0) is inside
+        line = geographic.LineString(
+            [(0, sign * min(lat, 87)), (10, sign * min(lat, 88))]
+        )
+        assert geom.covers(line) is inside
+        assert geom.intersects(line) is inside
+        assert (line & geom).length() == pytest.approx(
+            line.length() if inside else 0
+        )
+        area = geographic.Polygon(
+            [(lon, sign * y) for lon, y in _parallel(min(lat, 87) + 1)]
+            if lat > 82
+            else [
+                (0, sign * lat),
+                (0, sign * (lat + 2)),
+                (10, sign * (lat + 2)),
+                (10, sign * lat),
+            ]
+        )
+        common = area.area() if inside else 0
+        assert geom.covers(area) is inside
+        assert geom.intersects(area) is inside
+        assert (geom & area).area() == pytest.approx(common)
+        assert (geom - area).area() == pytest.approx(geom.area() - common)
+        assert (area - geom).area() == pytest.approx(area.area() - common)
+        assert (geom | area).area() == pytest.approx(
+            geom.area() + area.area() - common
+        )
+
+
+def test_distance_from_a_hole_around_the_pole() -> None:
+    """The nearest edge is that of the hole."""
+    gap = _parallel(82)
+    polygon = geographic.Polygon(_parallel(60), [gap])
+    pole = geographic.Point(0, 90)
+    expected = pole.distance(geographic.LineString([*gap, gap[0]]))
+    assert expected > 8e5
+    assert polygon.distance(pole) == pytest.approx(expected)
+    assert polygon.closest_points(pole).length() == pytest.approx(expected)
+
+
+def test_holes_beside_a_hole_around_the_pole() -> None:
+    """The other holes are not nested in that of the pole."""
+    island = [(0, 70), (0, 72), (5, 72), (5, 70)]
+    polygon = geographic.Polygon(_parallel(60), [_parallel(82), island])
+    assert polygon.is_valid()
+    assert not polygon.covers(geographic.Point(2, 71))
+    assert polygon.covers(geographic.Point(20, 71))
+    nested = geographic.Polygon(
+        _parallel(60), [_parallel(82), [(0, 85), (0, 86), (5, 86), (5, 85)]]
+    )
+    assert not nested.is_valid()
+
+
+def test_ring_around_the_pole() -> None:
+    """The direction of a closed ring does not matter."""
+    ring = _parallel(80)
+    ring.append(ring[0])
+    for points in (ring, ring[::-1]):
+        covered_by = geographic.algorithms.covered_by
+        ring_ = geographic.Ring(points)
+        assert covered_by(geographic.Point(5, 85), ring_)
+        assert not covered_by(geographic.Point(5, 70), ring_)
+        assert not covered_by(geographic.Point(5, -85), ring_)
+
+
+@pytest.mark.parametrize("start", range(12))
+def test_overlay_of_polygons_around_the_pole(start: int) -> None:
+    """All the intersections are found, whatever the first vertex.
+
+    The intersections were missed when some consecutive edges, taken together,
+    covered more than half of the longitudes.
+    """
+    first = _parallel(80)
+    second = [(lon, 75 if 60 < lon < 270 else 86) for lon in range(5, 365, 30)]
+    second = second[start:] + second[:start]
+    a = geographic.Polygon(first)
+    b = geographic.Polygon(second)
+    common = (a & b).area()
+    total = a.area() + b.area()
+    assert a.overlaps(b)
+    assert 0 < common < min(a.area(), b.area())
+    assert (a | b).area() == pytest.approx(total - common)
+    assert (a - b).area() == pytest.approx(a.area() - common)
+    assert (b - a).area() == pytest.approx(b.area() - common)
+    assert (a ^ b).area() == pytest.approx(total - 2 * common)
+    lines = [geographic.LineString([*x, x[0]]) for x in (first, second)]
+    assert len(lines[0] & lines[1]) == 2
+
+
+@pytest.mark.parametrize("strategy", geographic.algorithms.Strategy)
+def test_area_of_a_coast_around_the_pole(
+    strategy: geographic.algorithms.Strategy,
+) -> None:
+    """The area does not depend on the crossings of the prime meridian."""
+    coast = [
+        (10, -70),
+        (-10, -72),
+        (10, -74),
+        (-10, -76),
+        (-90, -70),
+        (-179, -70),
+        (90, -70),
+    ]
+    areas = [
+        geographic.Polygon([(lon + shift, lat) for lon, lat in coast]).area(
+            strategy=strategy
+        )
+        for shift in (0, 100)
+    ]
+    assert areas[0] == pytest.approx(areas[1])
+    assert areas[0] < 2e13
+
+
+@pytest.mark.parametrize("first", [0, 0.1, 152.9338960144617, 163.4990780449])
+def test_envelope_of_a_ring_around_the_pole(first: float) -> None:
+    """The envelope contains the pole, whatever the first longitude."""
+    exterior = [(first + lon, 60) for lon in range(0, 360, 30)]
+    for order in (1, -1):
+        polygon = geographic.Polygon(exterior[::order], [_parallel(82)])
+        for geom in (polygon, geographic.MultiPolygon([polygon])):
+            _, lat_min, _, lat_max = geom.bounds()
+            assert lat_max == 90
+            assert lat_min == pytest.approx(60, abs=1)
