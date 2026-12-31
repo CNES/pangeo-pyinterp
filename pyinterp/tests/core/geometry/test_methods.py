@@ -83,7 +83,8 @@ def test_all_pairs(system: types.ModuleType, pair: tuple[str, str]) -> None:
         assert isinstance(getattr(a, name)(b), bool)
     assert a.intersects(b)
     assert not a.disjoint(b)
-    assert a.distance(b) == 0
+    # The geodesic distance of identical points is rounded on some platforms
+    assert a.distance(b) == pytest.approx(0, abs=1e-9)
     assert a.contains(b) == b.within(a)
     assert a.covers(b) == b.covered_by(a)
     matrix = a.relation(b)
