@@ -118,6 +118,26 @@ if _SPHINX_INSPECT_IS_COROUTINEFUNCTION is not None:
         return _SPHINX_INSPECT_IS_COROUTINEFUNCTION(obj)
 
 
+# Store original getdoc
+_SPHINX_INSPECT_GETDOC = sphinx_inspect.getdoc
+
+
+def mpatch_getdoc(
+    obj: object,
+    /,
+    *args: Any,  # noqa: ANN401
+    **kwargs: Any,  # noqa: ANN401
+) -> str | None:
+    """Patch getdoc to merge the overloads of the nanobind functions."""
+    if not _is_nanobind_func(obj):
+        return _SPHINX_INSPECT_GETDOC(obj, *args, **kwargs)
+    cls = kwargs.get("cls")
+    is_constructor = kwargs.get("name") == "__init__" and cls is not None
+    return _nanobind_docs.docstring(
+        obj, cls.__name__ if is_constructor else None
+    )
+
+
 # Add the build directory to sys.path to be able to document the compiled
 # extension modules (useful when building the docs in the development
 # environment)
@@ -125,7 +145,8 @@ build_dirname = get_build_dirname()
 if build_dirname.exists():
     sys.path.insert(0, str(build_dirname))
 
-# Make _gallery_order importable: sphinx-gallery resolves the sort keys by name.
+# Make the modules of this directory importable: sphinx-gallery resolves the
+# sort keys of _gallery_order by name.
 sys.path.insert(0, str(HERE))
 
 try:
@@ -136,6 +157,8 @@ except ImportError as exc:
         "Make sure the documentation is built "
         "after building the project."
     ) from exc
+
+import _nanobind_docs
 
 # Project information
 project = "pyinterp"
@@ -168,6 +191,11 @@ autodoc_default_options = {
 # Tell autodoc to use type hints from stub files (.pyi)
 autodoc_typehints = "description"
 autodoc_typehints_description_target = "documented"
+
+# The signatures only hold the names of the objects and of the types: the title
+# of the page and the links give the modules.
+add_module_names = False
+python_use_unqualified_type_names = True
 
 # Don't fail on missing type hints
 autodoc_type_aliases: dict[str, str] = {}
@@ -216,6 +244,7 @@ html_theme_options = {
     "repository_url": "https://github.com/CNES/pangeo-pyinterp",
     "use_repository_button": True,
     "max_navbar_depth": 2,  # Maximum depth of navigation tree
+    "show_toc_level": 2,  # Depth of the contents of a page, always visible
     # pydata-sphinx-theme adds a search field to its header unless this is set
     # explicitly; sphinx-book-theme already shows one in the sidebar.
     "navbar_persistent": [],
@@ -262,6 +291,8 @@ epub_exclude_files = ["search.html"]
 # Sphinx-Gallery configuration
 sphinx_gallery_conf = {
     "examples_dirs": [HERE.parent.parent.joinpath("examples")],
+    # Required by the minigallery directive.
+    "backreferences_dir": "auto_examples/backreferences",
     "filename_pattern": r"[\\\/]ex_",
     # Run the examples with as many processes as sphinx-build -j, which
     # requires joblib. See download_natural_earth for the data they share.
@@ -320,7 +351,9 @@ def download_natural_earth(app: Sphinx) -> None:
         # The scale depends on the extent of each map: get all of them.
         for scale in ("110m", "50m", "10m"):
             try:
-                shapereader.natural_earth(scale, feature.category, feature.name)
+                shapereader.natural_earth(
+                    scale, feature.category, feature.name
+                )
             except OSError as err:
                 # Leave it to the examples that need this file to fail.
                 sphinx_logging.getLogger(__name__).warning(
@@ -345,3 +378,10 @@ def setup(app: Sphinx) -> None:
     sphinx_inspect.isstaticmethod = mpatch_isstaticmethod
     if _SPHINX_INSPECT_IS_COROUTINEFUNCTION is not None:
         sphinx_inspect.iscoroutinefunction = mpatch_iscoroutinefunction
+
+    # The modules of autodoc import this function by name.
+    for name, module in list(sys.modules.items()):
+        if name.startswith("sphinx.") and (
+            getattr(module, "getdoc", None) is _SPHINX_INSPECT_GETDOC
+        ):
+            module.getdoc = mpatch_getdoc  # type: ignore[attr-defined]

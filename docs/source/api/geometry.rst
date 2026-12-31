@@ -1,28 +1,12 @@
-Geometric Primitives
-====================
-Geometric primitives and spatial algorithms.
+Geometry
+========
 
 .. module:: pyinterp.geometry
 
-This module provides a comprehensive set of geometric primitives (points,
-lines, polygons) and spatial algorithms. It is built on the Boost.Geometry
-library and organized into two namespaces based on the coordinate system:
-
-* **Geographic**: For coordinates on the Earth's surface (Long/Lat).
-  Calculations account for the Earth's curvature (ellipsoid/sphere).
-* **Cartesian**: For planar coordinates (X/Y). Calculations use Euclidean
-  geometry.
-
-.. note::
-   The API is symmetrical: both namespaces provide the same classes
-   (e.g., ``Point``, ``Polygon``) and algorithms (e.g., ``intersection``,
-   ``distance``), but their internal implementation differs to suit the
-   coordinate system.
-
-Fluent Methods
---------------
-Most algorithms are also methods of the geometries, named after them, so that
-calls can be chained:
+Points, lines and polygons, and the operations on them: compare, measure,
+intersect, simplify, draw. The geometries behave like those of `shapely
+<https://shapely.readthedocs.io>`_, but those on the Earth's surface are
+calculated on the spheroid, without any projection.
 
 .. code-block:: python
 
@@ -31,315 +15,232 @@ calls can be chained:
     basin = Polygon([(0, 40), (10, 40), (10, 45), (0, 45)])
     track = LineString([(-5, 38), (5, 43), (15, 48)])
 
-    basin.contains(Point(5, 42))
-    track.intersection(basin).simplify(1000).length()
+    basin.contains(Point(5, 42))             # True
+    basin.area()                             # in square meters
+    (track & basin).length()                 # meters of track in the basin
+    basin.plot()                             # drawn with matplotlib
 
-The methods and the functions of ``algorithms`` differ on a few points:
+Reference
+---------
 
-* the methods accept every pair of geometries: segments are handled as
-  linestrings, rings and boxes as polygons when no specific algorithm exists;
-* ``intersection``, ``union``, ``difference`` and ``symmetric_difference``,
-  also written ``&``, ``|``, ``-`` and ``^``, return a ``MultiPoint``, a
-  ``MultiLineString`` or a ``MultiPolygon`` instead of a list. The intersection
-  of two lines only holds points. The union of a line and a polygon, which no
-  geometry can hold, raises a ``TypeError``;
-* the methods never modify the object: ``reversed``, ``corrected`` and
-  ``without_duplicates`` return a copy, where ``algorithms.reverse``,
-  ``algorithms.correct`` and ``algorithms.unique`` modify their argument;
-* the orientation of the ``Ring`` objects does not matter. The polygons orient
-  their rings when they are built; one whose rings were modified in place, or a
-  ``reversed`` one, must be ``corrected`` before it is compared.
+.. list-table::
+   :widths: 30 70
 
-``contains`` and ``covers`` are the converse of ``within`` and ``covered_by``.
-Geographic calculations accept the ``spheroid`` and ``strategy`` arguments.
-``to_cartesian`` and ``to_geographic`` convert between the two systems without
-changing the coordinates, and ``buffer`` exists in Cartesian coordinates only.
-Other libraries, such as shapely, read the geometries through
-``__geo_interface__``.
+   * - :doc:`Geographic <geometry_geographic>`
+     - Longitudes and latitudes on a spheroid. Distances are in meters.
+   * - :doc:`Cartesian <geometry_cartesian>`
+     - ``x`` and ``y`` in a plane, in any unit. Adds the buffers.
+   * - :doc:`Satellite tracks <geometry_satellite>`
+     - Crossovers, swaths and track decomposition.
+
+.. toctree::
+   :hidden:
+
+   geometry_geographic
+   geometry_cartesian
+   geometry_satellite
+
+The geographic and Cartesian modules hold the same classes, with the same
+methods. The rest of this page uses the geographic ones.
+
+.. currentmodule:: pyinterp.geometry.geographic
+
+Building geometries
+-------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Class
+     - Example
+   * - :class:`Point`
+     - ``Point(2.35, 48.85)``
+   * - :class:`Segment`
+     - ``Segment((0, 40), (10, 45))``
+   * - :class:`Box`
+     - ``Box((0, 40), (10, 45))``, from the lower left to the upper right corner
+   * - :class:`LineString`
+     - ``LineString([(0, 40), (5, 43), (10, 45)])``
+   * - :class:`Ring`
+     - ``Ring([(0, 40), (0, 45), (10, 45), (0, 40)])``, clockwise and closed
+   * - :class:`Polygon`
+     - ``Polygon(exterior, [hole, ...])``, with rings in any orientation
+   * - :class:`MultiPoint`, :class:`MultiLineString`, :class:`MultiPolygon`
+     - ``MultiPoint([(0, 40), (5, 43)])``
+
+The points of the lines, the rings and the polygons are also read from two
+arrays: ``LineString(lon, lat)``. The functions
+:func:`~algorithms.from_wkt` and :func:`~algorithms.from_geojson` read the text
+formats.
 
 .. note::
    The edges of a geographic ``Box`` follow the parallels, those of a
-   ``Polygon`` follow the geodesics.
+   ``Polygon`` follow the geodesics: a box and the polygon with the same corners
+   do not cover the same area.
 
-Display
+Comparing geometries
+--------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Method
+     - True if
+   * - :meth:`~Polygon.intersects`
+     - the geometries have a point in common
+   * - :meth:`~Polygon.disjoint`
+     - they have none
+   * - :meth:`~Polygon.contains`
+     - the other geometry is inside this one, not only on its boundary
+   * - :meth:`~Polygon.covers`
+     - no point of the other geometry is outside this one
+   * - :meth:`~Polygon.within`, :meth:`~Polygon.covered_by`
+     - the same, the other way round
+   * - :meth:`~Polygon.touches`
+     - only their boundaries meet
+   * - :meth:`~Polygon.crosses`
+     - a line goes through the other geometry
+   * - :meth:`~Polygon.overlaps`
+     - they share a part, and each one has a part of its own
+   * - :meth:`~Polygon.equals`
+     - they cover the same points
+
+:meth:`~Polygon.relation` returns the full DE-9IM matrix, and
+:meth:`~Polygon.relate` compares it with a mask. To test many points, use
+:func:`~algorithms.for_each_point_within` and the functions of its family.
+
+Combining and measuring
+-----------------------
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 15 45
+
+   * - Method
+     - Operator
+     - Result
+   * - :meth:`~Polygon.intersection`
+     - ``a & b``
+     - what they share
+   * - :meth:`~Polygon.union`
+     - ``a | b``
+     - everything
+   * - :meth:`~Polygon.difference`
+     - ``a - b``
+     - ``a`` without ``b``
+   * - :meth:`~Polygon.symmetric_difference`
+     - ``a ^ b``
+     - everything but what they share
+
+The result is always a single collection: a ``MultiPoint``, a
+``MultiLineString`` or a ``MultiPolygon``, empty if there is nothing to return.
+The intersection of two lines only holds points. The union of a line and a
+polygon, which no geometry can hold, raises a ``TypeError``.
+
+:meth:`~Polygon.area`, :meth:`~Polygon.length`, :meth:`~Polygon.perimeter` and
+:meth:`~Polygon.distance` return numbers. :meth:`~Polygon.envelope`,
+:meth:`~Polygon.convex_hull`, :meth:`~Polygon.simplify` and
+:meth:`~Polygon.densify` return new geometries, so that calls can be chained::
+
+    track.intersection(basin).simplify(1000).length()
+
+.. _geometry_strategies:
+
+Choosing a geodesic strategy
+----------------------------
+
+The geographic calculations accept a ``spheroid`` (WGS84 by default) and a
+``strategy``, the formula calculating the geodesics:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 25 20 30
+
+   * - Strategy
+     - Error, Paris to New York
+     - Time
+     - Use
+   * - ``ANDOYER`` (default)
+     - 7 m
+     - 1
+     - Most calculations
+   * - ``THOMAS``
+     - 2 mm
+     - 1.3
+     - Better accuracy at almost the same price
+   * - ``VINCENTY``
+     - less than 0.1 mm
+     - 3
+     - Accurate, except between almost opposite points
+   * - ``KARNEY``
+     - reference
+     - 25
+     - Accurate everywhere
+
+.. code-block:: python
+
+    from pyinterp.geometry.geographic import algorithms
+
+    paris = Point(2.35, 48.85)
+    paris.distance(Point(-73.94, 40.66), strategy=algorithms.THOMAS)
+
+Drawing
 -------
-The notebooks draw the geometries, in red if they are not valid. The ``plot``
-method of the geometries, and the function below for several geometries, draw
-them with matplotlib (``pip install pyinterp[plot]``), on ordinary axes or on
-the maps of cartopy.
+
+Notebooks draw a geometry when it is the result of a cell, in red if it is not
+valid. The ``plot`` method, and :func:`pyinterp.geometry.plot` for several
+geometries, draw on the axes of matplotlib or on the maps of cartopy. They need
+matplotlib: ``pip install pyinterp[plot]``.
+
+.. currentmodule:: pyinterp.geometry
 
 .. autosummary::
    :toctree: _generated/
+   :nosignatures:
 
    plot
 
-Geographic System
------------------
-Geographic (spherical/ellipsoidal) geometry.
+.. currentmodule:: pyinterp.geometry.geographic
 
-.. module:: pyinterp.geometry.geographic
+Methods or functions?
+---------------------
 
-Primitives
-^^^^^^^^^^
-Data structures for representing spatial features defined by Longitude and Latitude.
+Most methods call the function of the same name in the ``algorithms`` module.
+Prefer the methods, which are easier to use:
 
-.. autosummary::
-   :toctree: _generated/
+.. list-table::
+   :header-rows: 1
+   :widths: 50 50
 
-   Point
-   Segment
-   LineString
-   Ring
-   Box
-   Polygon
-   MultiPoint
-   MultiLineString
-   MultiPolygon
+   * - Methods
+     - Functions
+   * - Accept every pair of geometries
+     - Accept the pairs listed on their page
+   * - Return a single collection from the set operations
+     - Return a list of geometries
+   * - Never change the geometry: ``corrected``, ``reversed`` and
+       ``without_duplicates`` return a copy
+     - ``correct``, ``reverse`` and ``unique`` change their argument
 
-Coordinate Reference Systems
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-Classes for managing coordinate conversions and defining the Earth's shape.
+A polygon orients its rings when it is built. If they are changed afterwards,
+through ``outer`` or ``inners``, or by ``reversed``, call
+:meth:`~Polygon.corrected` before comparing it.
 
-.. autosummary::
-   :toctree: _generated/
+Working with other libraries
+----------------------------
 
-   Coordinates
-   Spheroid
+shapely, geopandas and the libraries reading ``__geo_interface__`` accept the
+geometries directly, for instance ``shapely.geometry.shape(basin)``.
+:meth:`~Polygon.to_wkt` and :meth:`~Polygon.to_geojson` write the text formats.
+:meth:`~Polygon.to_cartesian` gives the Cartesian geometry with the same
+coordinates; it is not a projection.
 
-Spatial Indexing
-^^^^^^^^^^^^^^^^
-R-Tree spatial index implementation for geographic coordinates.
+Examples
+--------
 
-.. autosummary::
-   :toctree: _generated/
+.. minigallery::
 
-   RTree
-
-Algorithms
-^^^^^^^^^^
-Spatial operations and predicates.
-
-.. autosummary::
-   :toctree: _generated/
-
-   algorithms.area
-   algorithms.azimuth
-   algorithms.centroid
-   algorithms.clear
-   algorithms.closest_points
-   algorithms.convert_to_cartesian
-   algorithms.convex_hull
-   algorithms.correct
-   algorithms.covered_by
-   algorithms.crosses
-   algorithms.curvilinear_distance
-   algorithms.densify
-   algorithms.difference
-   algorithms.disjoint
-   algorithms.distance
-   algorithms.envelope
-   algorithms.equals
-   algorithms.from_geojson
-   algorithms.from_wkt
-   algorithms.intersection
-   algorithms.intersects
-   algorithms.is_empty
-   algorithms.is_simple
-   algorithms.is_valid
-   algorithms.length
-   algorithms.line_interpolate
-   algorithms.num_geometries
-   algorithms.num_interior_rings
-   algorithms.num_points
-   algorithms.num_segments
-   algorithms.overlaps
-   algorithms.perimeter
-   algorithms.relate
-   algorithms.relation
-   algorithms.reverse
-   algorithms.simplify
-   algorithms.symmetric_difference
-   algorithms.to_geojson
-   algorithms.to_wkt
-   algorithms.touches
-   algorithms.transform_to_box
-   algorithms.transform_to_linestring
-   algorithms.transform_to_multilinestring
-   algorithms.transform_to_multipoint
-   algorithms.transform_to_multipolygon
-   algorithms.transform_to_point
-   algorithms.transform_to_polygon
-   algorithms.transform_to_ring
-   algorithms.transform_to_segment
-   algorithms.union
-   algorithms.unique
-   algorithms.within
-
-Vectorized Predicates
-^^^^^^^^^^^^^^^^^^^^^
-Vectorized spatial predicates for geographic geometries.
-
-.. autosummary::
-   :toctree: _generated/
-
-   algorithms.for_each_point_within
-   algorithms.for_each_point_covered_by
-   algorithms.for_each_point_distance
-   algorithms.for_each_point_pairwise_distance
-
-Distance Strategies
-^^^^^^^^^^^^^^^^^^^
-Strategies for computing geodesic distances on the Earth's surface.
-
-.. autosummary::
-   :toctree: _generated/
-
-   algorithms.Strategy
-   algorithms.ANDOYER
-   algorithms.KARNEY
-   algorithms.THOMAS
-   algorithms.VINCENTY
-
-Cartesian System
-----------------
-Cartesian (planar) geometry.
-
-.. module:: pyinterp.geometry.cartesian
-
-Primitives
-^^^^^^^^^^
-Data structures for representing spatial features defined by X and Y coordinates.
-
-.. autosummary::
-   :toctree: _generated/
-
-   Point
-   Segment
-   LineString
-   Ring
-   Box
-   Polygon
-   MultiPoint
-   MultiLineString
-   MultiPolygon
-
-Algorithms
-^^^^^^^^^^
-Spatial operations and predicates in Euclidean space.
-
-.. autosummary::
-   :toctree: _generated/
-
-   algorithms.area
-   algorithms.azimuth
-   algorithms.buffer
-   algorithms.centroid
-   algorithms.clear
-   algorithms.closest_points
-   algorithms.convert_to_geographic
-   algorithms.convex_hull
-   algorithms.correct
-   algorithms.covered_by
-   algorithms.crosses
-   algorithms.densify
-   algorithms.difference
-   algorithms.disjoint
-   algorithms.distance
-   algorithms.envelope
-   algorithms.equals
-   algorithms.from_geojson
-   algorithms.from_wkt
-   algorithms.intersection
-   algorithms.intersects
-   algorithms.is_empty
-   algorithms.is_simple
-   algorithms.is_valid
-   algorithms.length
-   algorithms.line_interpolate
-   algorithms.num_geometries
-   algorithms.num_interior_rings
-   algorithms.num_points
-   algorithms.num_segments
-   algorithms.overlaps
-   algorithms.perimeter
-   algorithms.relate
-   algorithms.relation
-   algorithms.reverse
-   algorithms.simplify
-   algorithms.symmetric_difference
-   algorithms.to_geojson
-   algorithms.to_wkt
-   algorithms.touches
-   algorithms.transform_to_box
-   algorithms.transform_to_linestring
-   algorithms.transform_to_multilinestring
-   algorithms.transform_to_multipoint
-   algorithms.transform_to_multipolygon
-   algorithms.transform_to_point
-   algorithms.transform_to_polygon
-   algorithms.transform_to_ring
-   algorithms.transform_to_segment
-   algorithms.union
-   algorithms.unique
-   algorithms.within
-
-Vectorized Predicates
-^^^^^^^^^^^^^^^^^^^^^
-Vectorized spatial predicates for Cartesian geometries.
-
-.. autosummary::
-   :toctree: _generated/
-
-   algorithms.for_each_point_within
-   algorithms.for_each_point_covered_by
-   algorithms.for_each_point_distance
-   algorithms.for_each_point_pairwise_distance
-
-Buffer Strategies
-^^^^^^^^^^^^^^^^^
-Configuration for the buffering algorithm (Cartesian only).
-
-.. autosummary::
-   :toctree: _generated/
-
-   algorithms.DistanceAsymmetric
-   algorithms.DistanceSymmetric
-   algorithms.EndFlat
-   algorithms.EndRound
-   algorithms.JoinMiter
-   algorithms.JoinRound
-   algorithms.PointCircle
-   algorithms.PointSquare
-   algorithms.SideStraight
-
-
-Satellite-Specific
-------------------
-Satellite-specific geometric operations such as swath calculation, crossover
-finding and track decomposition.
-
-.. module:: pyinterp.geometry.satellite
-
-Functions
-^^^^^^^^^
-
-.. autosummary::
-   :toctree: _generated/
-
-   calculate_swath
-   decompose_track
-   filter_by_extent
-   find_crossovers
-   infer_orbit_direction
-
-Classes
-^^^^^^^
-
-.. autosummary::
-   :toctree: _generated/
-
-   CrossoverResult
-   DecompositionOptions
-   LatitudeZone
-   OrbitDirection
-   TrackSegment
+   ../../examples/geo/ex_geodetic.py
+   ../../examples/geo/ex_geometry_*.py

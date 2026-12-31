@@ -41,6 +41,18 @@ Dependencies
   macOS wheels take the Boost headers from conda-forge, like the other wheels,
   because Homebrew may ship an older version.
 
+Documentation
+~~~~~~~~~~~~~
+
+* The geometry reference starts with a guide, and is split into geographic,
+  Cartesian and satellite pages where the functions are grouped by purpose. Each
+  geometry has a single page listing its methods. The examples are shorter, use
+  the new methods and draw each step.
+* The signatures of the compiled functions show short type names, and their
+  overloads are merged: the geometries accepted are listed in a table.
+* ``algorithms.is_valid`` and ``algorithms.correct`` documented the wrong
+  orientation: the exterior rings are clockwise and the holes counterclockwise.
+
 Bug Fixes
 ~~~~~~~~~
 

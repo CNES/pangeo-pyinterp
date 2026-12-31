@@ -178,3 +178,32 @@ samp {
   border: 1px solid var(--pyi-surface);
   border-radius: 0.25rem;
 }
+
+/* API reference -------------------------------------------------------- */
+
+/* The titles of the generated pages are the full paths of the objects. */
+.bd-article h1 {
+  overflow-wrap: anywhere;
+}
+
+.prev-next-area a p.prev-next-title {
+  overflow-wrap: anywhere;
+}
+
+/* The members listed on the page of a class are separated by a thin rule. */
+.bd-article dl.py dl.py,
+.bd-article section dl.py.method,
+.bd-article section dl.py.property {
+  margin-bottom: 1rem;
+}
+
+.bd-article section dl.py.method + dl.py.method,
+.bd-article section dl.py.method + dl.py.property {
+  padding-top: 1rem;
+  border-top: 1px solid var(--pyi-ocean-300);
+}
+
+/* autodoc leaves an empty list when no parameter is described. */
+.bd-article dl.field-list:not(:has(*)) {
+  display: none;
+}
