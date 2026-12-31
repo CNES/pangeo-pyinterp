@@ -7,6 +7,8 @@
 #include <nanobind/eigen/dense.h>
 #include <nanobind/nanobind.h>
 
+#include <stdexcept>
+
 #include "pyinterp/broadcast.hpp"
 #include "pyinterp/config/windowed.hpp"
 #include "pyinterp/math/interpolate/bivariate.hpp"
@@ -56,7 +58,7 @@ template <typename DataType, typename ResultType>
     // bounds_error is true, that means the requested coordinate is outside
     // the grid domain.
     if (cache_load_result.error_message.has_value()) {
-      throw std::out_of_range(cache_load_result.error_message.value());
+      throw std::invalid_argument(cache_load_result.error_message.value());
     }
     // Otherwise, the interpolation window cannot be constructed because part
     // of it is out of bounds.

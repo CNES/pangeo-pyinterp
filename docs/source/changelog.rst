@@ -67,9 +67,6 @@ Documentation
     has a spheroid, not geodesic ones.
   * ``PeriodList.duration`` includes the gaps between the periods, and
     ``PeriodList.aggregate_duration`` excludes them.
-  * A coordinate out of the grid with ``bounds_error=True`` raises a
-    ``ValueError`` with the geometric methods and an ``IndexError`` with the
-    windowed ones.
   * The parameters ``nx`` and ``ny`` of ``fill.loess`` are half window sizes.
   * The table of the sizes of the geohash cells swapped longitudes and
     latitudes.
@@ -94,8 +91,9 @@ Bug Fixes
     pole, such as the gap left by the orbit of a satellite, for the inside of
     the polygon, and the rest for the outside. Such a polygon was not valid if
     it had another hole.
-  * The overlays, and the predicates based on the intersections, could miss
-    intersections near a pole, and return one of the two geometries.
+  * The overlays and the predicates could miss intersections near a pole: the
+    overlays returned one of the two geometries, and the predicates took
+    polygons that overlap for disjoint.
   * The area of a ring surrounding a pole was wrong by one or several
     hemispheres if it crossed the prime meridian three times or more, as a
     coastline can do.
@@ -112,6 +110,9 @@ Bug Fixes
 Breaking Changes
 ~~~~~~~~~~~~~~~~
 
+* A point out of the grid with ``bounds_error=True`` always raises a
+  ``ValueError``. The windowed methods, such as ``bicubic``, and the reduced
+  Gaussian grids raised an ``IndexError``.
 * The order of the vertices of a polygon can differ from that of the rings it
   was built from. A geographic polygon surrounding a pole always designates the
   smallest of the two areas bounded by its ring.

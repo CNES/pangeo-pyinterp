@@ -327,7 +327,7 @@ def interpolate(
             default the two steps that bracket the date are read.
         max_step_gap: Largest time between the two steps a date reads; a
             wider pair is treated as a missing step.
-        bounds_error: Raise an :class:`IndexError` for a point outside the
+        bounds_error: Raise a :class:`ValueError` for a point outside the
             mesh or the series, or reading a corner a zone does not hold,
             instead of returning NaN.
         num_threads: Number of threads; 0 uses all the cores.

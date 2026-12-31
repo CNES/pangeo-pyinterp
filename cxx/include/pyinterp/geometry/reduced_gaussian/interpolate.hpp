@@ -267,14 +267,14 @@ class Evaluator {
                        ", lat=" + std::to_string(lat) + ")";
     switch (status) {
       case Status::kOutsideMesh:
-        throw std::out_of_range(where + " is outside the mesh");
+        throw std::invalid_argument(where + " is outside the mesh");
       case Status::kOutsideTime:
-        throw std::out_of_range(
+        throw std::invalid_argument(
             where +
             " has a date outside the series, or a step it needs is "
             "missing");
       case Status::kNotInZone:
-        throw std::out_of_range(
+        throw std::invalid_argument(
             where + " reads a corner that the zone of step " +
             std::to_string(failed_step) +
             " does not hold: the zone read for that step is too small");

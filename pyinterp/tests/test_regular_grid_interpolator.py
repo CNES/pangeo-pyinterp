@@ -408,7 +408,7 @@ class TestUnivariateFunction:
         assert np.isnan(result[0])
 
         # Should raise with bounds_error=True
-        with pytest.raises((ValueError, IndexError)):
+        with pytest.raises(ValueError, match="out of bounds"):
             univariate(grid, x, "linear", bounds_error=True)
 
     def test_different_methods(self) -> None:
@@ -486,5 +486,5 @@ class TestUnivariateDerivativeFunction:
         assert np.isnan(result[0])
 
         # Should raise with bounds_error=True
-        with pytest.raises((ValueError, IndexError)):
+        with pytest.raises(ValueError, match="out of bounds"):
             univariate_derivative(grid, x, "linear", bounds_error=True)

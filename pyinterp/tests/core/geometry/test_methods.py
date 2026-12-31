@@ -616,6 +616,48 @@ def test_overlay_of_polygons_around_the_pole(start: int) -> None:
     assert len(lines[0] & lines[1]) == 2
 
 
+@pytest.mark.parametrize("sign", [1, -1])
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        (
+            [(-103.7413, 69.6672), (97.6018, 80.7218), (-19.0471, 86.5445)],
+            [(-142.6318, 72.6576), (72.6843, 63.2274), (-64.2445, 87.7226)],
+        ),
+        (
+            [(-157.662, 67.1829), (67.9696, 63.5908), (-89.5795, 69.8605)],
+            [(-91.341, 67.8385), (107.8248, 80.4825), (8.457, 82.1171)],
+        ),
+    ],
+)
+def test_predicates_of_polygons_around_the_pole(
+    sign: int,
+    first: list[tuple[float, float]],
+    second: list[tuple[float, float]],
+) -> None:
+    """The predicates find the same intersections as the overlays.
+
+    They took these polygons for disjoint, although both contain the pole.
+    """
+    a = geographic.Polygon([(lon, sign * lat) for lon, lat in first])
+    b = geographic.Polygon([(lon, sign * lat) for lon, lat in second])
+    assert 0 < (a & b).area() < min(a.area(), b.area())
+    assert a.relation(b) == b.relation(a) == "212101212"
+    for x, y in ((a, b), (b, a)):
+        assert x.intersects(y)
+        assert x.overlaps(y)
+        assert not x.disjoint(y)
+        assert not x.touches(y)
+        assert not x.covers(y)
+        assert x.distance(y) == 0
+        multi = geographic.MultiPolygon([y])
+        assert x.intersects(multi)
+        assert x.overlaps(multi)
+        line = geographic.LineString(list(y.outer))
+        assert x.intersects(line)
+        assert x.crosses(line)
+
+
 @pytest.mark.parametrize("strategy", geographic.algorithms.Strategy)
 def test_area_of_a_coast_around_the_pole(
     strategy: geographic.algorithms.Strategy,

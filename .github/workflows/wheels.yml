@@ -112,11 +112,14 @@ jobs:
             PYINTERP_NANOBIND_BACKEND_MODULE="nanobind_backend"
           # macOS: arm64 only (free Intel runners are deprecated).
           CIBW_ARCHS_MACOS: ${{ matrix.cibw_archs_macos }}
-          # Sanity-check every built wheel imports (which loads the nanobind
-          # backend in split mode) and exposes its version.
+          # Check that every wheel can be imported (which loads the nanobind
+          # backend in split mode), then run the test suite on it. The tests
+          # that need another package, such as numba, are skipped.
+          CIBW_TEST_REQUIRES: "pytest xarray dask[array]"
           CIBW_TEST_COMMAND: >-
             python -c "import pyinterp, pyinterp.core;
-            print(pyinterp.__version__, pyinterp.core.__file__)"
+            print(pyinterp.__version__, pyinterp.core.__file__)" &&
+            python -m pytest -ra --pyargs pyinterp
 
       # Check that the abi3 wheel only uses the stable ABI of its Python floor
       # (abi3audit does not handle the abi3t wheels yet).

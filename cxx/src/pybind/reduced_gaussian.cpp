@@ -610,7 +610,7 @@ Returns:
     (points,), (n, levels) for a field given as (points, levels).
 
 Raises:
-    IndexError: If a point is outside the mesh, has a date outside the
+    ValueError: If a point is outside the mesh, has a date outside the
         series, or reads a corner a zone does not hold, and
         ``config.bounds_error`` is set.
 )";
