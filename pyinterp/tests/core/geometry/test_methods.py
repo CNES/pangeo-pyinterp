@@ -9,6 +9,7 @@ from __future__ import annotations
 import itertools
 import json
 import math
+import operator
 from typing import TYPE_CHECKING, Any
 
 import numpy as np
@@ -227,7 +228,7 @@ def test_overlay_errors(system: types.ModuleType) -> None:
     with pytest.raises(TypeError, match="would mix"):
         polygon.symmetric_difference(system.Segment((0, 0), (1, 1)))
     with pytest.raises(TypeError, match="unsupported operand"):
-        polygon & 1
+        operator.and_(polygon, 1)
     with pytest.raises(TypeError, match=r"expected a .* geometry, got int"):
         polygon.intersects(1)
     with pytest.raises(TypeError, match=r"expected a .* geometry, got"):
@@ -242,7 +243,7 @@ def test_mixed_systems() -> None:
     ):
         a.contains(b)  # type: ignore[arg-type]
     with pytest.raises(TypeError, match="unsupported operand"):
-        a & b  # type: ignore[operator]
+        operator.and_(a, b)
     assert a.contains(b.to_geographic())
     assert a.to_cartesian().contains(b)
     assert not hasattr(a, "buffer")

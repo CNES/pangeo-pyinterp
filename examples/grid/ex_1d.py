@@ -57,7 +57,7 @@ colors = {
     "steffen": "tab:blue",
 }
 
-fig, ax = matplotlib.pyplot.subplots(figsize=(8, 4.5), layout="constrained")
+_, ax = matplotlib.pyplot.subplots(figsize=(8, 4.5), layout="constrained")
 for method, color in colors.items():
     ax.plot(
         x, pyinterp.univariate(grid, x, method), color=color, label=method
@@ -120,7 +120,7 @@ derivatives = {
     for method in ("linear", "c_spline")
 }
 
-fig, (ax1, ax2) = matplotlib.pyplot.subplots(
+_, (ax1, ax2) = matplotlib.pyplot.subplots(
     2, 1, figsize=(8, 6), sharex=True, layout="constrained"
 )
 ax1.plot(x, values, color="tab:red", label="c_spline")

@@ -6,6 +6,7 @@
 
 from __future__ import annotations
 
+import operator
 import pickle
 from typing import TYPE_CHECKING, Any
 
@@ -118,8 +119,8 @@ def test_compare_with_other_types(system: types.ModuleType, name: str) -> None:
     """A geometry is different from the objects of the other types."""
     geom = getattr(system, name)()
     for other in (None, 1, "a", object()):
-        assert not geom == other
-        assert geom != other
+        assert operator.eq(geom, other) is False
+        assert operator.ne(geom, other) is True
 
 
 @SYSTEMS

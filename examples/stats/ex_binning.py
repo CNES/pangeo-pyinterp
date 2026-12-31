@@ -102,7 +102,7 @@ fig = matplotlib.pyplot.figure(figsize=(10, 8))
 fig.subplots_adjust(left=0.05, right=0.95, top=0.95, bottom=0.05, hspace=0.25)
 ax1 = fig.add_subplot(211, projection=cartopy.crs.PlateCarree())
 lon, lat = numpy.meshgrid(binning.x, binning.y, indexing="ij")
-pcm = ax1.pcolormesh(
+ax1.pcolormesh(
     lon,
     lat,
     simple_mean,

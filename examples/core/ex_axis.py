@@ -19,22 +19,22 @@ import pyinterp
 # Regular axis
 # ------------
 # The step between the values is constant. The axis detects it.
-latitudes = pyinterp.Axis(numpy.arange(-90, 90.25, 0.25))
-latitudes
+regular = pyinterp.Axis(numpy.arange(-90, 90.25, 0.25))
+print(regular)
 
 # %%
 # :py:meth:`~pyinterp.Axis.find_index` returns the index of the closest value.
 # Out of the axis, it is the index of the nearest end, or -1 with
 # ``bounded=False``.
 values = numpy.array([0.1, 0.2, 95])
-print(latitudes.find_index(values))
-print(latitudes.find_index(values, bounded=False))
+print(regular.find_index(values))
+print(regular.find_index(values, bounded=False))
 
 # %%
 # :py:meth:`~pyinterp.Axis.find_indexes` returns the indexes of the two values
 # around each one, which are those used by an interpolation, or -1 out of the
 # axis.
-print(latitudes.find_indexes(values))
+print(regular.find_indexes(values))
 
 # %%
 # Irregular axis
@@ -51,7 +51,7 @@ print(mercator.find_index(values))
 
 # %%
 fig, ax = matplotlib.pyplot.subplots(figsize=(8, 2.5), layout="constrained")
-for y, axis in enumerate((mercator, latitudes)):
+for y, axis in enumerate((mercator, regular)):
     points = axis[:] if axis is mercator else axis[::12]
     ax.plot(points, numpy.full(len(points), y), "|", markersize=20)
 ax.set(
