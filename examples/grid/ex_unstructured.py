@@ -6,7 +6,7 @@ unstructured grids, such as data from satellite tracks or other non-uniform
 sources.
 
 The core of unstructured grid interpolation in ``pyinterp`` is the
-:py:class:`pyinterp.RTree3D` class, which uses an R-tree data structure for
+:py:func:`pyinterp.RTree3D` index, which uses an R-tree data structure for
 efficient spatial queries.
 
 First, we'll create a synthetic dataset to represent our unstructured grid.

@@ -92,5 +92,5 @@ def test_repr_and_str() -> None:
     polygon = Polygon(make_square_ring())
     polygon_repr = repr(polygon)
     polygon_str = str(polygon)
-    assert "Polygon(" in polygon_repr
+    assert "<POLYGON((" in polygon_repr
     assert "Polygon[outer=" in polygon_str

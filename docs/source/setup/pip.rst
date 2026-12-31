@@ -33,7 +33,9 @@ The ``xarray`` extra also installs `xarray <https://xarray.dev/>`_, needed by
    pip install -U "pyinterp[xarray]"
 
 The ``dask`` extra installs `Dask <https://docs.dask.org/>`_, needed by the
-:mod:`pyinterp.dask` helpers; the extras can be combined:
+:mod:`pyinterp.dask` helpers. The ``plot`` extra installs `matplotlib
+<https://matplotlib.org/>`_, needed to draw the geometries with their ``plot``
+method. The extras can be combined:
 
 .. code-block:: bash
 
@@ -49,7 +51,7 @@ can try them with:
 
 If no wheel matches your platform (for example a non-glibc Linux or 32-bit
 Windows), pip builds the library from source. This requires a C++23 compiler
-and Boost 1.90 or later; see :ref:`requirements`. If the build fails, retry
+and Boost 1.93 or later; see :ref:`requirements`. If the build fails, retry
 with increased verbosity to see the compiler output:
 
 .. code-block:: bash

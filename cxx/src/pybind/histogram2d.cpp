@@ -43,8 +43,6 @@ Args:
     compression: TDigest compression parameter (default: 100). Higher values
         provide better accuracy at the cost of memory usage. Typical values
         range from 100 to 1000.
-    dtype: Data type for internal storage, either 'float32' or 'float64'.
-        Determines precision and memory usage. Defaults to 'float64'.
 
 Examples:
     >>> import pyinterp
@@ -146,8 +144,17 @@ Raises:
     ValueError: If q is not in the range [0, 1].
 
 Examples:
+    >>> import numpy as np
+    >>> import pyinterp
+    >>> x_axis = pyinterp.Axis(np.arange(0.0, 10.0))
+    >>> y_axis = pyinterp.Axis(np.arange(0.0, 10.0))
     >>> hist = pyinterp.Histogram2D(x_axis, y_axis)
-    >>> hist.push(x_data, y_data, z_data)
+    >>> rng = np.random.default_rng(0)
+    >>> hist.push(
+    ...     rng.uniform(0, 9, 10000),
+    ...     rng.uniform(0, 9, 10000),
+    ...     rng.normal(size=10000),
+    ... )
 
     Compute various percentiles
 

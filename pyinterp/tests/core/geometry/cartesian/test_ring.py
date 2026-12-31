@@ -127,8 +127,7 @@ def test_ring_repr() -> None:
     ring = Ring(x, y)
     repr_str = repr(ring)
 
-    # Should contain class name
-    assert "Ring" in repr_str
+    assert repr_str == "<RING((0 0,10 0,10 10,0 0))>"
 
 
 def test_ring_pickle() -> None:

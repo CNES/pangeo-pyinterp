@@ -79,3 +79,8 @@ segments and boxes, with areas, perimeters, distances, azimuths, centroids,
 closest points, buffers and envelopes. In geographic coordinates, the
 calculations on the spheroid can use the Andoyer, Karney, Thomas or Vincenty
 strategies.
+
+The bindings are the functions of the ``algorithms`` modules. The methods of the
+geometries are a Python layer over them, which converts the geometries when
+Boost.Geometry does not handle a pair, orients the rings before the overlays and
+gathers their result in a single geometry.

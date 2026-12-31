@@ -20,7 +20,8 @@
 #include "pyinterp/geometry/geographic/spheroid.hpp"
 // IWYU pragma: end_keep
 
-// The overlay operations (difference, intersection and union) instantiate the
+// The overlay operations (difference, intersection, symmetric
+// difference and union) instantiate the
 // Boost.Geometry overlay algorithm for every pair of geometries and every
 // strategy, which made their bindings by far the slowest translation units of
 // the extension. The bindings therefore only see the declaration of the
@@ -38,6 +39,34 @@
       std::pair<NS::Ring, NS::MultiPolygon>,                                 \
       std::pair<NS::Polygon, NS::MultiPolygon>
 
+/// @brief Geometry pairs whose difference is a list of linestrings
+#define DIFFERENCE_LINESTRING_PAIRS(NS)                    \
+  std::pair<NS::LineString, NS::LineString>,               \
+      std::pair<NS::LineString, NS::MultiLineString>,      \
+      std::pair<NS::LineString, NS::Polygon>,              \
+      std::pair<NS::LineString, NS::MultiPolygon>,         \
+      std::pair<NS::MultiLineString, NS::LineString>,      \
+      std::pair<NS::MultiLineString, NS::MultiLineString>, \
+      std::pair<NS::MultiLineString, NS::Polygon>,         \
+      std::pair<NS::MultiLineString, NS::MultiPolygon>
+
+/// @brief Geometry pairs whose symmetric difference is a list of polygons
+#define SYMMETRIC_DIFFERENCE_POLYGON_PAIRS(NS)                                 \
+  std::pair<NS::Ring, NS::Ring>, std::pair<NS::Ring, NS::Polygon>,             \
+      std::pair<NS::Ring, NS::MultiPolygon>, std::pair<NS::Polygon, NS::Ring>, \
+      std::pair<NS::Polygon, NS::Polygon>,                                     \
+      std::pair<NS::Polygon, NS::MultiPolygon>,                                \
+      std::pair<NS::MultiPolygon, NS::Ring>,                                   \
+      std::pair<NS::MultiPolygon, NS::Polygon>,                                \
+      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+
+/// @brief Geometry pairs whose symmetric difference is a list of linestrings
+#define SYMMETRIC_DIFFERENCE_LINESTRING_PAIRS(NS)     \
+  std::pair<NS::LineString, NS::LineString>,          \
+      std::pair<NS::LineString, NS::MultiLineString>, \
+      std::pair<NS::MultiLineString, NS::LineString>, \
+      std::pair<NS::MultiLineString, NS::MultiLineString>
+
 /// @brief Geometry pairs whose intersection is a list of polygons
 #define INTERSECTION_POLYGON_PAIRS(NS)                                       \
   std::pair<NS::Ring, NS::Ring>, std::pair<NS::Ring, NS::Polygon>,           \
@@ -51,11 +80,16 @@
 /// @brief Geometry pairs whose intersection is a list of linestrings
 #define INTERSECTION_LINESTRING_POLYGON_PAIRS(NS)                              \
   std::pair<NS::LineString, NS::Ring>, std::pair<NS::LineString, NS::Polygon>, \
-      std::pair<NS::LineString, NS::MultiPolygon>
+      std::pair<NS::LineString, NS::MultiPolygon>,                             \
+      std::pair<NS::MultiLineString, NS::Polygon>,                             \
+      std::pair<NS::MultiLineString, NS::MultiPolygon>
 
 /// @brief Geometry pairs whose intersection is a list of points
-#define INTERSECTION_LINESTRING_PAIRS(NS) \
-  std::pair<NS::LineString, NS::LineString>
+#define INTERSECTION_LINESTRING_PAIRS(NS)             \
+  std::pair<NS::LineString, NS::LineString>,          \
+      std::pair<NS::LineString, NS::MultiLineString>, \
+      std::pair<NS::MultiLineString, NS::LineString>, \
+      std::pair<NS::MultiLineString, NS::MultiLineString>
 
 /// @brief Geometry pairs whose union is a list of polygons
 #define UNION_POLYGON_PAIRS(NS)                                              \
@@ -76,9 +110,10 @@ namespace pyinterp::geometry::geographic::pybind {
 
 /// @brief Overlay operations
 enum class Overlay : std::uint8_t {
-  kDifference,    ///< Difference of two geometries
-  kIntersection,  ///< Intersection of two geometries
-  kUnion          ///< Union of two geometries
+  kDifference,           ///< Difference of two geometries
+  kIntersection,         ///< Intersection of two geometries
+  kSymmetricDifference,  ///< Symmetric difference of two geometries
+  kUnion                 ///< Union of two geometries
 };
 
 /// @brief Computes an overlay operation using a given strategy

@@ -92,5 +92,5 @@ def test_multipolygon_repr_str() -> None:
     multi_polygon = MultiPolygon([make_polygon_with_hole()])
     multi_polygon_repr = repr(multi_polygon)
     multi_polygon_str = str(multi_polygon)
-    assert "MultiPolygon(" in multi_polygon_repr
+    assert "<MULTIPOLYGON(((" in multi_polygon_repr
     assert "MultiPolygon[n=" in multi_polygon_str

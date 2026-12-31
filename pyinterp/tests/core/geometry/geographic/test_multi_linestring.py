@@ -83,5 +83,5 @@ def test_multilinestring_repr_str() -> None:
     mls = MultiLineString([make_line(0.0)])
     mls_repr = repr(mls)
     mls_str = str(mls)
-    assert "MultiLineString(" in mls_repr
+    assert "<MULTILINESTRING((" in mls_repr
     assert "MultiLineString[n=" in mls_str

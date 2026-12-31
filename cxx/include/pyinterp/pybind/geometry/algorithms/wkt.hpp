@@ -10,11 +10,11 @@
 #include <algorithm>
 #include <boost/geometry.hpp>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <variant>
 
 #include "pyinterp/pybind/geometry/algorithm_binding_helpers.hpp"
+#include "pyinterp/pybind/geometry/wkt_writer.hpp"
 
 namespace pyinterp::geometry::pybind {
 
@@ -22,7 +22,9 @@ constexpr auto kToWktDoc = R"doc(
 Converts a geometry to Well-Known Text (WKT) representation.
 
 WKT is a text markup language for representing vector geometry objects. It provides
-a human-readable format for geometry data interchange.
+a human-readable format for geometry data interchange. The coordinates are written
+with the shortest text that restores the same numbers. A segment is written as a
+linestring, a ring and a box as polygons.
 
 Args:
     geometry: The geometry to convert.
@@ -45,7 +47,8 @@ Creates a geometry from Well-Known Text (WKT) representation.
 
 Parses a WKT string and constructs the corresponding geometry object.
 The function automatically detects the geometry type from the WKT string
-and returns the appropriate geometry object.
+and returns the appropriate geometry object. The rings of the polygons are closed
+and oriented as needed by the other algorithms, whatever their order in the text.
 
 Args:
     wkt: WKT string representation of the geometry.
@@ -70,6 +73,9 @@ Examples:
   NS::Point, NS::LineString, NS::Ring, NS::Polygon, NS::MultiPoint, \
       NS::MultiLineString, NS::MultiPolygon
 
+/// @brief Macro for all geometry types that can be written as WKT
+#define TO_WKT_TYPES(NS) WKT_TYPES(NS), NS::Segment, NS::Box
+
 /// @brief Helper to define to_wkt for geometry types
 /// @tparam Geometries Geometry types
 /// @param[in] m Python module
@@ -78,9 +84,7 @@ template <typename... Geometries>
 inline auto define_to_wkt(nanobind::module_& m, const char* doc) -> void {
   auto to_wkt_impl = [](const auto& g) -> std::string {
     nanobind::gil_scoped_release release;
-    std::ostringstream oss;
-    oss << boost::geometry::wkt(g);
-    return oss.str();
+    return to_wkt(g);
   };
 
   (...,
@@ -114,6 +118,7 @@ inline auto define_from_wkt(nanobind::module_& m, const char* doc) -> void {
           try {
             Geometry geometry;
             boost::geometry::read_wkt(wkt_str, geometry);
+            boost::geometry::correct(geometry);
             return geometry;
           } catch (...) {
             return std::nullopt;
@@ -168,13 +173,13 @@ template <GeometryNamespace NS>
 inline auto init_wkt(nanobind::module_& m) -> void {
   if constexpr (NS == GeometryNamespace::kCartesian) {
     // to_wkt for all geometry types
-    define_to_wkt<WKT_TYPES(cartesian)>(m, kToWktDoc);
+    define_to_wkt<TO_WKT_TYPES(cartesian)>(m, kToWktDoc);
 
     // Unified from_wkt using variant
     define_from_wkt<WKT_TYPES(cartesian)>(m, kFromWktDoc);
   } else {
     // to_wkt for all geometry types
-    define_to_wkt<WKT_TYPES(geographic)>(m, kToWktDoc);
+    define_to_wkt<TO_WKT_TYPES(geographic)>(m, kToWktDoc);
 
     // Unified from_wkt using variant
     define_from_wkt<WKT_TYPES(geographic)>(m, kFromWktDoc);

@@ -152,7 +152,7 @@ pd.DataFrame(
 #
 # *   Nadir longitude (in degrees)
 # *   Nadir latitude (in degrees)
-# *   Time for each position (as a ``numpy.datetime64`` array)
+# *   Time of each position since the start of the orbit (``numpy.timedelta64``)
 # *   Along-track distance (in meters)
 #
 # It also provides the coordinates of the satellite at the equator:
@@ -167,14 +167,14 @@ print(f"Equator coordinates: {pass_.equator_coordinates}")
 #
 # Calculating the Swath
 # =====================
-# Finally, we can calculate the satellite positions over a swath for a given
-# pass.
+# Finally, we can calculate the positions of the pixels measured on both sides
+# of the track, the swath, for a given pass.
 swath = pyinterp.orbit.calculate_swath(pass_)
 
 # %%
 # The :py:class:`pyinterp.orbit.Swath` object contains the properties of the
-# pass, similar to the :py:class:`pyinterp.orbit.Pass` object. Additionally, it includes
-# the coordinates of the satellite over the swath for each location on the
+# pass, similar to the :py:class:`pyinterp.orbit.Pass` object. Additionally, it
+# includes the coordinates of the pixels of the swath for each location on the
 # nadir track.
 pd.DataFrame(
     {
@@ -185,8 +185,8 @@ pd.DataFrame(
 )
 
 # %%
-# The following DataFrame shows the longitude and latitude coordinates of the
-# satellite for the first two lines of the swath. The index ``x_ac`` represents
+# The following DataFrame shows the longitudes and latitudes of the pixels of
+# the first two lines of the swath. The index ``x_ac`` represents
 # the across-track distance in meters.
 df = pd.DataFrame(
     {
@@ -203,7 +203,7 @@ df
 # %%
 # Visualizing the Swath
 # =====================
-# We can now plot the satellite positions over the swath.
+# We can now plot the pixels of the swath (blue) and the nadir track (red).
 fig, (ax1, ax2) = plt.subplots(
     1, 2, figsize=(10, 6), subplot_kw={"projection": ccrs.PlateCarree()}
 )
@@ -218,14 +218,14 @@ ax1.plot(
     markersize=1,
 )
 ax1.plot(swath.lon_nadir, swath.lat_nadir, "r.", markersize=0.5)
-ax1.set_title("Satellite positions - Zoomed")
+ax1.set_title("Swath - Zoomed")
 ax1.coastlines()
 ax1.gridlines(draw_labels=True)
 
 # Full swath plot
 ax2.plot(swath.lon.ravel(), swath.lat.ravel(), "b.", markersize=1)
 ax2.plot(swath.lon_nadir, swath.lat_nadir, "r.", markersize=0.5)
-ax2.set_title("Satellite positions - Full Swath")
+ax2.set_title("Swath - Full pass")
 ax2.coastlines()
 ax2.gridlines(draw_labels=True)
 ax1.set_aspect("auto")

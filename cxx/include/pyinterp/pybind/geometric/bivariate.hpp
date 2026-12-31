@@ -110,7 +110,7 @@ Returns:
     Interpolated values at the specified points.
 
 Raises:
-    IndexError: If a point is out of the grid bounds
+    ValueError: If a point is out of the grid bounds
       and `config.common.bounds_error` is set to `True`.
 )";
 
@@ -133,7 +133,7 @@ Returns:
     to ``(x.size, y.size)`` in Fortran order.
 
 Raises:
-    IndexError: If a coordinate is out of the grid bounds
+    ValueError: If a coordinate is out of the grid bounds
       and `config.common.bounds_error` is set to `True`.
 )";
 

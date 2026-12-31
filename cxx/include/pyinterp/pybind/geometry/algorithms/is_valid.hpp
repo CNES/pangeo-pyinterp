@@ -20,8 +20,8 @@ Validity rules (OGC Simple Features specification):
 
 - Points: Always valid (unless coordinates are NaN/Inf)
 - LineStrings: Must have at least 2 points
-- Rings: Must be closed and have at least 4 points
-- Polygons: Outer ring must be counter-clockwise, inner rings clockwise,
+- Rings: Must be closed, clockwise and have at least 4 points
+- Polygons: Outer ring must be clockwise, inner rings counter-clockwise,
   rings must not cross each other or touch except at single points
 - MultiPolygons: All constituent polygons must be valid
 
@@ -30,8 +30,8 @@ Args:
 
 Returns:
    bool
-      If called without return_reason (``True`` if the geometry is valid, false
-      otherwise.).
+      If called without return_reason (``True`` if the geometry is valid,
+      ``False`` otherwise).
    tuple[bool, str]
       If called with ``return_reason=True``, returns a tuple where the first
       element is a boolean indicating validity, and the second element is a

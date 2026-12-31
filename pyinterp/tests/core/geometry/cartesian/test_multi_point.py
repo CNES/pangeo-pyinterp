@@ -124,8 +124,7 @@ def test_multipoint_repr() -> None:
     mp = MultiPoint(points)
     repr_str = repr(mp)
 
-    # Should contain class name
-    assert "MultiPoint" in repr_str
+    assert repr_str == "<MULTIPOINT((0 0),(10 10))>"
 
 
 def test_multipoint_pickle() -> None:

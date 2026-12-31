@@ -287,7 +287,7 @@ class Orbit:
 
 
         Returns:
-            numpy.datetime64: track duration
+            The duration of the pass.
 
 
         """
@@ -368,7 +368,7 @@ class Orbit:
             first_date: First date of the period to be considered.
                 Defaults to the current date.
             last_date: Last date of the period to be considered.
-                Defaults to the current date plus the orbit duration.
+                Defaults to the first date plus the cycle duration.
             absolute_pass_number (int, optional): Absolute number of the first
                 pass to be returned.
 
@@ -455,17 +455,17 @@ class Swath(Pass):
     x_ac: NDArray2DFloat64
 
     def mask(self, requirement_bounds: tuple[float, float]) -> NDArray2DBool:
-        """Obtain a mask to set NaN values outside the mission requirements.
+        """Get the mask of the pixels within the mission requirements.
 
         Args:
             requirement_bounds (tuple): Limits of SWOT swath requirements:
                 absolute value of the minimum and maximum across track
-                distance.
+                distance, in meters.
 
 
         Returns:
-            Mask set true, if the swath is outside the requirements of the
-            mission.
+            Mask set to true where the swath meets the requirements of the
+            mission; its negation selects the values to set to NaN.
 
 
         """
@@ -725,7 +725,7 @@ def calculate_pass(
     *,
     bbox: Box | None = None,
 ) -> Pass | None:
-    """Get the properties of a swath of an half-orbit.
+    """Get the properties of a half-orbit.
 
     Args:
         pass_number: Pass number
@@ -734,7 +734,8 @@ def calculate_pass(
 
 
     Returns:
-        The properties of the pass.
+        The properties of the pass, or None if it does not cross the bounding
+        box.
 
 
     """
@@ -793,11 +794,10 @@ def calculate_swath(
     half_gap: float | None = None,
     spheroid: Spheroid | None = None,
 ) -> Swath:
-    """Get the properties of a swath of an half-orbit.
+    """Get the swath of a half-orbit.
 
     Args:
         half_orbit: Half-orbit used to calculate the swath.
-        bbox: Bounding box of the pass. Defaults to the whole Earth.
         across_track_resolution: Distance, in km, between two points across
             track direction. Defaults to 2 km.
         along_track_resolution: Not used, kept for compatibility: the distance
@@ -810,7 +810,7 @@ def calculate_swath(
             ``None``, which means the WGS-84 spheroid is used.
 
     Returns:
-        The properties of the pass.
+        The properties of the swath.
 
 
     """

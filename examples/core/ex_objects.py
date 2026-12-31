@@ -80,10 +80,10 @@ print(t_axis)
 # of the data array must follow the order of the axes passed to the
 # constructor: here (longitude, latitude, time).
 #
-# Here, we create a :py:class:`pyinterp.backends.xarray.Grid3D` object for the total column
-# water vapor (TCW) data. The TCW values are stored in the dataset as
-# (time, latitude, longitude), so we transpose them to obtain an array ordered
-# as (longitude, latitude, time).
+# Here, we create a :py:func:`pyinterp.Grid` for the total column water vapor
+# (TCW). The values are stored in the dataset as (time, latitude, longitude),
+# so we transpose them to obtain an array ordered as (longitude, latitude,
+# time).
 tcw = tcw.T
 grid = pyinterp.Grid(x_axis, y_axis, t_axis, tcw)
 print("Grid object:")

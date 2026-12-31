@@ -114,6 +114,31 @@ estimate, neighbors = pyinterp.inverse_distance_weighting(
 `pyinterp.radial_basis_function`, `kriging`, `window_function` and `query`
 take the same tree.
 
+## Geometry
+
+`pyinterp.geometry.geographic` (on the ellipsoid) and
+`pyinterp.geometry.cartesian` (in the plane) provide points, segments,
+linestrings, rings, polygons, boxes and collections, with the predicates and
+operations as methods and the operators `&`, `|`, `-` and `^`:
+
+```python
+import numpy as np
+from pyinterp.geometry import geographic
+
+basin = geographic.Polygon(
+    geographic.Ring(
+        np.array([-20.0, 10.0, 10.0, -20.0, -20.0]),
+        np.array([30.0, 30.0, 50.0, 50.0, 30.0]),
+    )
+)
+track = geographic.LineString(
+    np.array([-30.0, 0.0]), np.array([20.0, 60.0])
+)
+basin.intersects(track)  # True
+inside = basin & track  # the part of the track in the polygon
+basin.area()  # square meters
+```
+
 ## Docs
 
 - [Installation](https://cnes.github.io/pangeo-pyinterp/setup.html)

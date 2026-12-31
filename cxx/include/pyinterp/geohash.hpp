@@ -81,7 +81,8 @@ class GeoHash {
   }
 
   /// @brief Returns the value of the integer64 stored in the geohash
-  /// @param[in] round If true, returns rounded corner; otherwise centroid
+  /// @param[in] round If true, encodes the center rounded to the accuracy of
+  /// the geohash; otherwise the center itself
   /// @return 64-bit integer representation
   [[nodiscard]] auto integer_value(bool round) const -> uint64_t;
 

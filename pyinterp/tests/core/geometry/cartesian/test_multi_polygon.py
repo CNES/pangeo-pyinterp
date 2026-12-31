@@ -167,8 +167,7 @@ def test_multipolygon_repr() -> None:
     mp = MultiPolygon([poly])
     repr_str = repr(mp)
 
-    # Should contain class name
-    assert "MultiPolygon" in repr_str
+    assert repr_str == "<MULTIPOLYGON(((0 0,0 5,5 5,5 0,0 0)))>"
 
 
 def test_multipolygon_pickle() -> None:

@@ -261,12 +261,14 @@ def loess(
     Args:
         data: 2D grid with missing values (NaN)
         config: Configuration object (if provided, keyword args are ignored)
-        nx: Window size in X direction
-        ny: Window size in Y direction
+        nx: Half window size along the first dimension
+        ny: Half window size along the second dimension
         max_iterations: Maximum number of iterations. If the value is 1, a
             single-pass LOESS is performed, the first guess option is ignored.
+            Otherwise, the first guess replaces the missing values beforehand.
         epsilon: Convergence criterion
-        value_type: Which values to use in regression
+        value_type: Values to compute: ``"undefined"`` fills the missing
+            values, ``"defined"`` smooths the others, ``"all"`` does both
         first_guess: Initial guess method
         is_periodic: Whether to assume periodic boundaries
         num_threads: Number of threads (0 = auto)
@@ -276,7 +278,7 @@ def loess(
 
     Examples:
         >>> filled_grid = loess(
-        ...     data, nx=5, ny=5, max_iterations=10, value_type="defined"
+        ...     data, nx=5, ny=5, max_iterations=10, value_type="undefined"
         ... )
 
     """

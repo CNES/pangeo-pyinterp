@@ -125,8 +125,7 @@ def test_polygon_repr() -> None:
     polygon = Polygon(Ring(x, y))
     repr_str = repr(polygon)
 
-    # Should contain class name
-    assert "Polygon" in repr_str
+    assert repr_str == "<POLYGON((0 0,0 10,10 10,10 0,0 0))>"
 
 
 def test_polygon_pickle() -> None:

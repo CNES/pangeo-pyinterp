@@ -6,6 +6,7 @@
 #include <nanobind/nanobind.h>
 
 #include <boost/geometry.hpp>
+#include <type_traits>
 
 #include "pyinterp/pybind/geometry/algorithm_binding_helpers.hpp"
 
@@ -28,29 +29,13 @@ Returns:
 /// @brief Macro to create geometry pairs for the within predicate
 /// within has similar restrictions as covered_by
 #define WITHIN_PAIRS(NS)                                                       \
-  std::pair<NS::Point, NS::Point>, std::pair<NS::Point, NS::Segment>,          \
-      std::pair<NS::Point, NS::Box>, std::pair<NS::Point, NS::LineString>,     \
-      std::pair<NS::Point, NS::Ring>, std::pair<NS::Point, NS::Polygon>,       \
-      std::pair<NS::Point, NS::MultiPoint>,                                    \
-      std::pair<NS::Point, NS::MultiLineString>,                               \
-      std::pair<NS::Point, NS::MultiPolygon>, std::pair<NS::Box, NS::Box>,     \
-      std::pair<NS::LineString, NS::LineString>,                               \
-      std::pair<NS::LineString, NS::Ring>,                                     \
-      std::pair<NS::LineString, NS::Polygon>,                                  \
-      std::pair<NS::LineString, NS::MultiLineString>,                          \
-      std::pair<NS::LineString, NS::MultiPolygon>,                             \
+  SIMPLE_FEATURE_PAIRS(NS), std::pair<NS::Point, NS::Segment>,                 \
+      std::pair<NS::Point, NS::Box>, std::pair<NS::Point, NS::Ring>,           \
+      std::pair<NS::Box, NS::Box>, std::pair<NS::LineString, NS::Ring>,        \
       std::pair<NS::Ring, NS::Ring>, std::pair<NS::Ring, NS::Polygon>,         \
       std::pair<NS::Ring, NS::MultiPolygon>, std::pair<NS::Polygon, NS::Ring>, \
-      std::pair<NS::Polygon, NS::Polygon>,                                     \
-      std::pair<NS::Polygon, NS::MultiPolygon>,                                \
-      std::pair<NS::MultiLineString, NS::LineString>,                          \
       std::pair<NS::MultiLineString, NS::Ring>,                                \
-      std::pair<NS::MultiLineString, NS::Polygon>,                             \
-      std::pair<NS::MultiLineString, NS::MultiLineString>,                     \
-      std::pair<NS::MultiLineString, NS::MultiPolygon>,                        \
-      std::pair<NS::MultiPolygon, NS::Ring>,                                   \
-      std::pair<NS::MultiPolygon, NS::Polygon>,                                \
-      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+      std::pair<NS::MultiPolygon, NS::Ring>
 
 /// @brief Initialize the within algorithm in the given module
 /// @tparam NS Namespace of the geometries (cartesian or geographic)
@@ -58,8 +43,14 @@ Returns:
 template <GeometryNamespace NS>
 inline auto init_within(nanobind::module_& m) -> void {
   auto within_impl = [](const auto& geometry1, const auto& geometry2) -> bool {
-    nanobind::gil_scoped_release release;
-    return boost::geometry::within(geometry1, geometry2);
+    if constexpr (geometry::pybind::kExceedsDimension<
+                      std::remove_cvref_t<decltype(geometry1)>,
+                      std::remove_cvref_t<decltype(geometry2)>>) {
+      return false;
+    } else {
+      nanobind::gil_scoped_release release;
+      return boost::geometry::within(geometry1, geometry2);
+    }
   };
 
   if constexpr (NS == GeometryNamespace::kCartesian) {

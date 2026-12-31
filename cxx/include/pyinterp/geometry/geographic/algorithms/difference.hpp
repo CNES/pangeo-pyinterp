@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "pyinterp/geometry/geographic/algorithms/strategy.hpp"
+#include "pyinterp/geometry/geographic/linestring.hpp"
 #include "pyinterp/geometry/geographic/polygon.hpp"
 #include "pyinterp/geometry/geographic/spheroid.hpp"
 
@@ -51,6 +52,26 @@ template <typename Geometry1, typename Geometry2, StrategyMethod Method>
                                      const std::optional<Spheroid> &spheroid)
     -> std::vector<Polygon> {
   std::vector<Polygon> result;
+  boost::geometry::difference(
+      geometry1, geometry2, result,
+      make_relate_strategy<Method>(make_spheroid(spheroid)));
+  return result;
+}
+
+/// @brief Calculate the difference of a linear geometry using a compile-time
+/// strategy
+/// @tparam Geometry1 First geometry type
+/// @tparam Geometry2 Second geometry type
+/// @tparam Method Strategy method to use
+/// @param[in] geometry1 First geometry object
+/// @param[in] geometry2 Second geometry object
+/// @param[in] spheroid Optional Spheroid for geodetic calculations
+/// @return Vector of linestrings representing the difference
+template <typename Geometry1, typename Geometry2, StrategyMethod Method>
+[[nodiscard]] inline auto difference_linestring(
+    const Geometry1 &geometry1, const Geometry2 &geometry2,
+    const std::optional<Spheroid> &spheroid) -> std::vector<LineString> {
+  std::vector<LineString> result;
   boost::geometry::difference(
       geometry1, geometry2, result,
       make_relate_strategy<Method>(make_spheroid(spheroid)));

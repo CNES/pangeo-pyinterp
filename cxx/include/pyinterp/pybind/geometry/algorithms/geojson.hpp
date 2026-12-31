@@ -656,6 +656,8 @@ template <typename Geometry>
         "GeoJSON object missing required 'coordinates' field");
   }
 
+  // RFC 7946 orients the rings the other way round.
+  boost::geometry::correct(geom);
   return geom;
 }
 

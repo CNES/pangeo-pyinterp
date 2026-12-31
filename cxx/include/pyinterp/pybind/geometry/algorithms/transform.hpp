@@ -6,6 +6,7 @@
 #include <nanobind/nanobind.h>
 
 #include <boost/geometry.hpp>
+#include <concepts>
 
 #include "pyinterp/geometry/cartesian/box.hpp"
 #include "pyinterp/geometry/cartesian/linestring.hpp"
@@ -47,6 +48,12 @@ template <typename SourceGeometry, typename TargetGeometry>
 inline auto do_transform(const SourceGeometry& source) -> TargetGeometry {
   TargetGeometry target;
   boost::geometry::convert(source, target);
+  if constexpr (std::same_as<
+                    typename boost::geometry::tag<SourceGeometry>::type,
+                    boost::geometry::ring_tag>) {
+    // A ring can be open or have any orientation, a polygon cannot.
+    boost::geometry::correct(target);
+  }
   return target;
 }
 

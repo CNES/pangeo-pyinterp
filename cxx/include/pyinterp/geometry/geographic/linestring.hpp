@@ -5,6 +5,7 @@
 #pragma once
 
 #include "pyinterp/geometry/geographic/point.hpp"
+#include "pyinterp/geometry/geographic/section_filter.hpp"
 #include "pyinterp/geometry/linestring.hpp"
 
 namespace pyinterp::geometry::geographic {

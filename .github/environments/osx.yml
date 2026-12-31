@@ -7,7 +7,7 @@ dependencies:
   - dask
   - gtest
   - lcov
-  - libboost-devel
+  - libboost-devel >= 1.93
   - libcxx
   - numba
   - numcodecs

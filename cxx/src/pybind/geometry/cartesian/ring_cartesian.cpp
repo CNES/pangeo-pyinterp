@@ -12,12 +12,13 @@
 
 #include <Eigen/Core>
 #include <boost/geometry.hpp>
-#include <format>
 #include <sstream>
 #include <utility>
 
 #include "pyinterp/geometry/cartesian/point.hpp"
 #include "pyinterp/geometry/cartesian/ring.hpp"
+#include "pyinterp/pybind/geometry/coordinates_sequence.hpp"
+#include "pyinterp/pybind/geometry/wkt_writer.hpp"
 #include "pyinterp/pybind/ndarray_serialization.hpp"
 
 namespace nb = nanobind;
@@ -71,6 +72,14 @@ auto init_ring(nb::module_& m) -> void {
             new (self) Ring(xs, ys);
           },
           "xs"_a, "ys"_a, kRingInitDoc)
+
+      .def(
+          "__init__",
+          [](Ring* self, const nb::iterable& points) -> void {
+            new (self)
+                Ring(geometry::pybind::from_coordinates<Ring, Point>(points));
+          },
+          "points"_a, "Construct a ring from points or pairs of coordinates.")
 
       // Container operations
       .def("__len__", &Ring::size, "Return the number of points in the ring.")
@@ -131,20 +140,20 @@ auto init_ring(nb::module_& m) -> void {
           [](const Ring& self, const Ring& other) -> bool {
             return boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two rings are equal.")
+          "other"_a, nb::is_operator(), "Check if two rings are equal.")
 
       .def(
           "__ne__",
           [](const Ring& self, const Ring& other) -> bool {
             return !boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two rings are not equal.")
+          "other"_a, nb::is_operator(), "Check if two rings are not equal.")
 
       // String representation
       .def(
           "__repr__",
           [](const Ring& self) -> std::string {
-            return std::format("Ring({} points)", self.size());
+            return geometry::pybind::wkt_repr(self);
           },
           "Return the official string representation of the ring.")
 
@@ -193,6 +202,9 @@ auto init_ring(nb::module_& m) -> void {
             }
           },
           "state"_a, "Restore the state of the ring from pickling.");
+
+  // Compared by value and mutable: not hashable.
+  m.attr("Ring").attr("__hash__") = nb::none();
 }
 
 }  // namespace pyinterp::geometry::cartesian::pybind

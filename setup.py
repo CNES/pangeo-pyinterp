@@ -664,6 +664,7 @@ def main() -> None:
         extras_require={
             "dask": ["dask[array]"],
             "numba": ["numba"],
+            "plot": ["matplotlib"],
             "xarray": ["xarray >= 0.13"],
         },
         install_requires=install_requires,

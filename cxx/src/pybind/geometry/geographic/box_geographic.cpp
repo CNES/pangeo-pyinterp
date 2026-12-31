@@ -32,13 +32,11 @@ Examples:
 
     Create box from (-10, 40) to (10, 50)
 
-    >>> lon = (-10.0, 40.0)
-    >>> lat = (10.0, 50.0)
-    >>> box = Box(lon, lat)
-    >>> box.min_corner()
-    Point(lon=-10.0, lat=40.0)
-    >>> box.max_corner()
-    Point(lon=10.0, lat=50.0)
+    >>> box = Box((-10.0, 40.0), (10.0, 50.0))
+    >>> box.min_corner
+    Point(lon=-10, lat=40)
+    >>> box.max_corner
+    Point(lon=10, lat=50)
 )doc";
 
 constexpr auto kBoxInitDoc = R"doc(
@@ -106,14 +104,14 @@ auto init_box(nb::module_& m) -> void {
           [](const Box& self, const Box& other) -> bool {
             return boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two boxes are equal.")
+          "other"_a, nb::is_operator(), "Check if two boxes are equal.")
 
       .def(
           "__ne__",
           [](const Box& self, const Box& other) -> bool {
             return !boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two boxes are not equal.")
+          "other"_a, nb::is_operator(), "Check if two boxes are not equal.")
 
       // String representation
       .def(
@@ -140,13 +138,8 @@ auto init_box(nb::module_& m) -> void {
       .def(
           "__hash__",
           [](const Box& self) -> size_t {
-            const auto& min = self.min_corner();
-            const auto& max = self.max_corner();
-            auto h1 = std::hash<double>{}(min.lon());
-            auto h2 = std::hash<double>{}(min.lat());
-            auto h3 = std::hash<double>{}(max.lon());
-            auto h4 = std::hash<double>{}(max.lat());
-            return h1 ^ (h2 << 1) ^ (h3 << 2) ^ (h4 << 3);
+            const auto hasher = std::hash<Point>{};
+            return hasher(self.min_corner()) ^ (hasher(self.max_corner()) << 1);
           },
           "Return the hash value of the box.")
 

@@ -128,7 +128,7 @@ def test_ring_repr() -> None:
     lat = np.array([0.0, 0.0, 10.0, 10.0, 0.0])
     ring = Ring(lon, lat)
 
-    assert repr(ring) == "Ring(5 points)"
+    assert repr(ring) == "<RING((0 0,10 0,10 10,0 10,0 0))>"
     assert "Ring[" in str(ring)
 
 

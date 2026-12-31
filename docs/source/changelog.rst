@@ -1,6 +1,126 @@
 Changelog
 #########
 
+Unreleased
+----------
+
+New Features
+~~~~~~~~~~~~
+
+* **Fluent geometries**: the algorithms of ``pyinterp.geometry`` are also
+  methods of the geometries, in both coordinate systems, so that calls can be
+  chained: ``track.intersection(basin).simplify(1000).length()``. The methods
+  accept every pair of geometries, add ``contains``, ``covers`` and ``bounds``,
+  and never modify the object. ``&``, ``|``, ``-`` and ``^`` are the
+  intersection, the union, the difference and the symmetric difference, which
+  return a collection (``MultiPolygon``, ``MultiLineString`` or
+  ``MultiPoint``). ``__geo_interface__`` gives the geometries to shapely and
+  geopandas.
+* **Display of the geometries**: the notebooks draw every type of geometry, in
+  red if it is not valid, and ``geom.plot()`` and ``pyinterp.geometry.plot``
+  draw them with matplotlib or cartopy. The edges follow the geodesics, and the
+  geometries crossing the antimeridian are drawn in one piece. The ``plot``
+  extra installs matplotlib.
+* **More pairs of geometries**: the predicates and ``distance`` of the
+  ``algorithms`` modules accept all the pairs of ``Point``, ``LineString``,
+  ``Polygon`` and their multiple versions (``within`` and ``covered_by`` return
+  ``False`` if the first geometry has a greater dimension than the second one);
+  ``intersection`` and ``difference`` accept ``MultiLineString`` and the
+  linestrings cut by areas.
+* ``algorithms.symmetric_difference`` is new, and ``algorithms.to_wkt`` accepts
+  segments and boxes.
+* ``LineString``, ``Ring``, ``MultiPoint`` and ``Polygon`` can be built from a
+  list of points or of pairs of coordinates, and ``Polygon`` from two arrays.
+
+Dependencies
+~~~~~~~~~~~~
+
+* **Boost ≥ 1.93**: building from source requires Boost 1.93, the first version
+  that corrects the two errors of Boost.Geometry fixed below and in 2026.11.0.
+  The build no longer corrects a copy of the headers of older versions. The
+  macOS wheels take the Boost headers from conda-forge, like the other wheels,
+  because Homebrew may ship an older version.
+
+Documentation
+~~~~~~~~~~~~~
+
+* The geometry reference starts with a guide, and is split into geographic,
+  Cartesian and satellite pages where the functions are grouped by purpose. Each
+  geometry has a single page listing its methods. The examples are shorter, use
+  the new methods and draw each step.
+* The signatures of the compiled functions show short type names, and their
+  overloads are merged: the geometries accepted are listed in a table.
+* ``algorithms.is_valid`` and ``algorithms.correct`` documented the wrong
+  orientation: the exterior rings are clockwise and the holes counterclockwise.
+* The description of the parameter ``bounded`` of ``Axis.find_index`` and
+  ``TemporalAxis.find_index`` was reversed: the values out of the axis give the
+  index of the nearest end by default, and -1 with ``bounded=False``.
+* The examples on axes, geohashes, gap filling and the interpolation in 1D, 2D,
+  3D and 4D are shorter, and their figures show what the methods change.
+* Other descriptions did not match the code:
+
+  * ``orbit.Swath.mask`` is true where the swath meets the requirements, not
+    outside them.
+  * The parameter ``sigma`` of ``rtree.kriging`` is a standard deviation, not a
+    variance; ``nugget`` is a variance.
+  * ``RTree3D.query`` returns straight-line distances by default when the tree
+    has a spheroid, not geodesic ones.
+  * ``PeriodList.duration`` includes the gaps between the periods, and
+    ``PeriodList.aggregate_duration`` excludes them.
+  * A coordinate out of the grid with ``bounds_error=True`` raises a
+    ``ValueError`` with the geometric methods and an ``IndexError`` with the
+    windowed ones.
+  * The parameters ``nx`` and ``ny`` of ``fill.loess`` are half window sizes.
+  * The table of the sizes of the geohash cells swapped longitudes and
+    latitudes.
+
+Bug Fixes
+~~~~~~~~~
+
+* The rings of a polygon are closed and oriented when it is built, read from
+  WKT or GeoJSON, or modified through ``outer``, ``inners`` and ``append``. The
+  overlays of polygons given in counterclockwise order were silently wrong, and
+  their area was negative.
+* Comparing a geometry with ``None`` or with an object of another type returns
+  ``False`` instead of raising a ``TypeError``.
+* Equal geographic points and boxes have the same hash, whatever the convention
+  of their longitudes.
+* ``algorithms.to_wkt`` writes all the digits of the coordinates, which were
+  rounded.
+* **Geographic polygons around a pole**: four errors of Boost.Geometry are
+  corrected.
+
+  * The predicates, the distances and the overlays took a hole surrounding a
+    pole, such as the gap left by the orbit of a satellite, for the inside of
+    the polygon, and the rest for the outside. Such a polygon was not valid if
+    it had another hole.
+  * The overlays, and the predicates based on the intersections, could miss
+    intersections near a pole, and return one of the two geometries.
+  * The area of a ring surrounding a pole was wrong by one or several
+    hemispheres if it crossed the prime meridian three times or more, as a
+    coastline can do.
+  * The envelope of a ring surrounding a pole did not always contain the pole,
+    in which case the overlays lost the holes located there.
+* **Karney strategy on arm64**: ``strategy=KARNEY`` returned wrong or NaN
+  distances and lengths, and missed intersections, for many ordinary inputs on
+  arm64 (Apple Silicon, Linux aarch64). Boost.Geometry 1.92 and earlier convert
+  a negative floating-point number to an unsigned integer, which is undefined
+  and gives 0 on these processors, so the sine and cosine of the angles below
+  -45° were wrong (boostorg/geometry#1498). The other strategies, among them
+  the default one, are not affected.
+
+Breaking Changes
+~~~~~~~~~~~~~~~~
+
+* The order of the vertices of a polygon can differ from that of the rings it
+  was built from. A geographic polygon surrounding a pole always designates the
+  smallest of the two areas bounded by its ring.
+* The geometries made of several points are no longer hashable: only ``Point``
+  and ``Box`` are. Do not modify them while they are in a set or the keys of a
+  dictionary.
+* ``repr`` gives the shortened WKT of the lines, of the polygons and of the
+  collections: ``<LINESTRING(0 0,5 5)>`` instead of ``LineString(2 points)``.
+
 2026.11.0
 ---------
 

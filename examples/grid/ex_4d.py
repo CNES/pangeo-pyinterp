@@ -3,135 +3,106 @@
 4D Interpolation
 ================
 
-This example demonstrates how to perform 4D interpolation on a regular grid.
-The pyinterp library supports both quadrivariate and bicubic interpolation for
-4D data.
+This example interpolates a variable that depends on the longitude, the
+latitude, the time and a vertical level, with the
+:py:meth:`quadrivariate <pyinterp.backends.xarray.Grid4D.quadrivariate>`
+method.
 """
 
-# %%
 import cartopy.crs
-import matplotlib
 import matplotlib.pyplot
 import numpy
 
-import pyinterp
 import pyinterp.backends.xarray
 import pyinterp.tests
 
 # %%
-# Quadrivariate Interpolation
-# ---------------------------
+# Building the Interpolator
+# -------------------------
 #
-# Quadrivariate interpolation builds upon trivariate interpolation by adding a
-# fourth dimension. It first performs bilinear interpolation on the 2D spatial
-# plane (longitude and latitude), followed by linear interpolation along the
-# third and fourth dimensions. With the windowed methods presented below, you
-# can instead use nearest-neighbor interpolation for the third and fourth
-# dimensions by specifying ``third_axis='nearest'`` and
-# ``fourth_axis='nearest'``. First, we load the 4D dataset and create the
-# interpolator object.
+# The test grid is small: a pressure over North America, every 5°, at two dates
+# and two levels. It is stored as (time, level, latitude, longitude); the
+# interpolator orders its axes as longitude, latitude, time, level.
 ds = pyinterp.tests.load_grid4d()
 interpolator = pyinterp.backends.xarray.Grid4D(ds.pressure)
+print(interpolator)
 
 # %%
-# Next, we define the coordinates for interpolation.
-mx, my, mz, mu = numpy.meshgrid(
-    numpy.arange(-125, -70, 0.5),
-    numpy.arange(25, 50, 0.5),
-    numpy.datetime64("2000-01-01T12:00"),
-    0.5,
-    indexing="ij",
-)
-
-# %%
-# Now, we perform the quadrivariate interpolation.
-quadrivariate = interpolator.quadrivariate(
-    {
-        "longitude": mx.ravel(),
-        "latitude": my.ravel(),
-        "time": mz.ravel(),
-        "level": mu.ravel(),
-    }
-).reshape(mx.shape)
-
-# %%
-# Windowed Interpolators
-# ----------------------
+# Interpolating
+# -------------
 #
-# Bicubic and spline interpolation provides smoother results compared to
-# bilinear by using a windowed approach that considers a neighborhood of grid
-# points within a calculation window. You can use it by passing, for example,
-# ``method='steffen'`` (or ``method='bicubic'``) to the quadrivariate method.
-interpolator = pyinterp.backends.xarray.Grid4D(ds.pressure)
-
-# %%
-# We then perform the Steffen interpolation.
-bicubic = interpolator.quadrivariate(
-    {
-        "longitude": mx.ravel(),
-        "latitude": my.ravel(),
-        "time": mz.ravel(),
-        "level": mu.ravel(),
-    },
-    num_threads=1,
-    bounds_error=True,
+# We interpolate a map halfway between the two dates and the two levels. The
+# coordinates are broadcast against each other: the date and the level are
+# given once for the whole map.
+#
+# The default method is bilinear in space, then linear along the third and the
+# fourth axes. The windowed methods, such as ``steffen``, are smooth in space;
+# ``third_axis="nearest"`` and ``fourth_axis="nearest"`` select the nearest
+# date and level instead of interpolating between them.
+#
+# On such a small grid, the window of a windowed method exceeds the edges
+# almost everywhere: ``boundary_mode="shrink"`` reduces it to the points
+# available, where the default would give NaN.
+lon, lat = numpy.meshgrid(
+    numpy.arange(-125, -69.9, 0.25), numpy.arange(25, 50.1, 0.25), indexing="ij"
+)
+coords = {
+    "longitude": lon,
+    "latitude": lat,
+    "time": numpy.datetime64("2000-01-01T12:00"),
+    "level": 0.5,
+}
+bilinear = interpolator.quadrivariate(coords)
+steffen = interpolator.quadrivariate(
+    coords,
     method="steffen",
     half_window_size_x=2,
     half_window_size_y=2,
     boundary_mode="shrink",
-).reshape(mx.shape)
+)
 
 # %%
-# To visualize the results, we reshape the output arrays and extract the
-# longitude and latitude coordinates.
-quadrivariate = quadrivariate.squeeze(axis=(2, 3))
-bicubic = bicubic.squeeze(axis=(2, 3))
-lons = mx[:, 0].squeeze()
-lats = my[0, :].squeeze()
+# This pressure field is almost a plane, so the two methods agree. They differ
+# where the slope of a field changes, as in :ref:`example_2d_interpolation`.
+print(f"largest difference: {numpy.nanmax(abs(steffen - bilinear)):.1e} hPa")
 
 # %%
-# Finally, let's plot the results of both quadrivariate and Steffen
-# interpolation.
+# Interpolating a Profile
+# -----------------------
 #
-# .. note::
-#
-#   The resolution of the example grid is low (one pixel per degree), so the
-#   Steffen interpolation may not find enough pixels at the edges, resulting
-#   in undefined values.
-fig = matplotlib.pyplot.figure(figsize=(10, 8))
-fig.subplots_adjust(left=0.05, right=0.95, top=0.95, bottom=0.05, hspace=0.25)
-ax1 = fig.add_subplot(
-    211, projection=cartopy.crs.PlateCarree(central_longitude=180)
-)
-ax1.set_extent(
-    [lons.min(), lons.max(), lats.min(), lats.max()],
-    crs=cartopy.crs.PlateCarree(),
-)
-pcm = ax1.pcolormesh(
-    lons,
-    lats,
-    quadrivariate.T,
-    cmap="viridis",
-    shading="auto",
-    transform=cartopy.crs.PlateCarree(),
-)
-ax1.coastlines()
-ax1.set_title("Quadrivariate Interpolation")
-ax2 = fig.add_subplot(
-    212, projection=cartopy.crs.PlateCarree(central_longitude=180)
-)
-ax2.set_extent(
-    [lons.min(), lons.max(), lats.min(), lats.max()],
-    crs=cartopy.crs.PlateCarree(),
-)
-pcm = ax2.pcolormesh(
-    lons,
-    lats,
-    bicubic.T,
-    cmap="viridis",
-    shading="auto",
-    transform=cartopy.crs.PlateCarree(),
-)
-ax2.coastlines()
-ax2.set_title("Steffen Interpolation")
-fig.colorbar(pcm, ax=[ax1, ax2], shrink=0.8)
+# Here we interpolate the pressure at one position and date, along the fourth
+# axis, linearly then with the nearest level.
+levels = numpy.linspace(0.0, 1.0, 101)
+position = {
+    "longitude": -100.0,
+    "latitude": 38.0,
+    "time": numpy.datetime64("2000-01-01T12:00"),
+    "level": levels,
+}
+profiles = {
+    fourth_axis: interpolator.quadrivariate(
+        position,
+        method="bilinear",
+        fourth_axis=fourth_axis,
+        boundary_mode="shrink",
+    )
+    for fourth_axis in ("linear", "nearest")
+}
+
+# %%
+# The left panel is the map interpolated above, with the position of the
+# profiles shown on the right.
+fig = matplotlib.pyplot.figure(figsize=(11, 3.8), layout="constrained")
+ax1 = fig.add_subplot(1, 2, 1, projection=cartopy.crs.PlateCarree())
+pcm = ax1.pcolormesh(lon, lat, bilinear, cmap="viridis")
+ax1.coastlines(linewidth=0.7)
+ax1.plot(-100.0, 38.0, "o", color="white", markeredgecolor="black")
+ax1.set_title("2000-01-01 12:00, level 0.5")
+fig.colorbar(pcm, ax=ax1, label="hPa", shrink=0.8)
+ax2 = fig.add_subplot(1, 2, 2)
+for fourth_axis, values in profiles.items():
+    ax2.plot(levels, values, label=f'fourth_axis="{fourth_axis}"')
+ax2.set_xlabel("Level")
+ax2.set_ylabel("Pressure (hPa)")
+ax2.set_title("100°W, 38°N")
+_ = ax2.legend()

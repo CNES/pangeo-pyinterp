@@ -167,8 +167,7 @@ def test_multilinestring_repr() -> None:
     mls = MultiLineString([ls])
     repr_str = repr(mls)
 
-    # Should contain class name
-    assert "MultiLineString" in repr_str
+    assert repr_str == "<MULTILINESTRING((0 0,5 5))>"
 
 
 def test_multilinestring_pickle() -> None:

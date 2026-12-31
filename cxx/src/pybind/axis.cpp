@@ -69,12 +69,12 @@ If a coordinate lies outside the axis range, behavior depends on the
 
 Args:
     coordinates: Positions in this coordinate system.
-    bounded: If True, coordinates outside the axis range yield -1.
-        If False, the index of the closest axis value is returned.
+    bounded: If False, coordinates outside the axis range yield -1.
+        If True, the index of the closest axis value is returned.
 
 Returns:
     Index of the grid point containing the coordinate, or -1 for
-    out-of-range coordinates when bounded is True.
+    out-of-range coordinates when bounded is False.
 )";
 
 constexpr const char *const kFindIndexesDoc =
@@ -136,9 +136,9 @@ Examples:
     Create a daily periodic axis (24-hour cycle)
 
     >>> axis_periodic = pyinterp.TemporalAxis(
-    ...     times,
-    ...     epsilon=np.timedelta64(1, 'm'),  # 1 minute tolerance
-    ...     period=np.timedelta64(24, 'h')   # 24-hour period
+    ...     times.astype('datetime64[m]'),
+    ...     epsilon=np.timedelta64(1, 'm'),    # 1 minute tolerance
+    ...     period=np.timedelta64(1440, 'm')   # 24-hour period
     ... )
 
     Create an irregular axis with tolerance

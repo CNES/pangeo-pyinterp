@@ -110,7 +110,7 @@ void matrix(EigenDRef<Matrix<T>> x, const T &fill_value) {
 ///
 /// The data is assumed to be monotonically increasing or decreasing.
 ///
-/// @param[in,out] array Array of dates.
+/// @param[in,out] array Vector to fill.
 /// @param[in] fill_value Value to use for missing data.
 template <std::floating_point T>
 inline auto vector(Eigen::Ref<Vector<T>> array, const T &fill_value) {

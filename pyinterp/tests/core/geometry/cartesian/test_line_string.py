@@ -127,8 +127,7 @@ def test_linestring_repr() -> None:
     ls = LineString(x, y)
     repr_str = repr(ls)
 
-    # Should contain class name
-    assert "LineString" in repr_str
+    assert repr_str == "<LINESTRING(0 0,5 5,10 0)>"
 
 
 def test_linestring_pickle() -> None:

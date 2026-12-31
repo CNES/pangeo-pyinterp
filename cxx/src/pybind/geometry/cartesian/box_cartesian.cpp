@@ -31,13 +31,11 @@ Examples:
 
     Create box from (0, 0) to (100, 100)
 
-    >>> x = (0.0, 100.0)
-    >>> y = (0.0, 100.0)
-    >>> box = Box(x, y)
-    >>> box.min_corner()
-    Point(x=0.0, y=0.0)
-    >>> box.max_corner()
-    Point(x=100.0, y=100.0)
+    >>> box = Box((0.0, 0.0), (100.0, 100.0))
+    >>> box.min_corner
+    Point(x=0, y=0)
+    >>> box.max_corner
+    Point(x=100, y=100)
 )doc";
 
 constexpr auto kBoxInitDoc = R"doc(
@@ -92,14 +90,14 @@ auto init_box(nb::module_& m) -> void {
           [](const Box& self, const Box& other) -> bool {
             return boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two boxes are equal.")
+          "other"_a, nb::is_operator(), "Check if two boxes are equal.")
 
       .def(
           "__ne__",
           [](const Box& self, const Box& other) -> bool {
             return !boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two boxes are not equal.")
+          "other"_a, nb::is_operator(), "Check if two boxes are not equal.")
 
       // String representation
       .def(

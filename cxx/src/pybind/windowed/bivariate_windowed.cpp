@@ -26,8 +26,9 @@ Returns:
     Vector of interpolated values.
 
 Raises:
-    ValueError: If input arrays have mismatched shapes or if interpolation
-                cannot be performed due to boundary conditions.
+    IndexError: If a point is out of the grid bounds
+      and `config.common.bounds_error` is set to `True`.
+    ValueError: If the input arrays have different shapes.
 )doc";
 
 // Dummy point type for dispatcher (windowed doesn't use Point template)

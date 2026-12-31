@@ -28,37 +28,15 @@ Returns:
 
 /// @brief Macro to create geometry pairs for the touches predicate
 /// touches has restrictions on Box combinations
-#define TOUCHES_PAIRS(NS)                                                    \
-  std::pair<NS::Point, NS::Point>, std::pair<NS::Point, NS::LineString>,     \
-      std::pair<NS::Point, NS::Ring>, std::pair<NS::Point, NS::Polygon>,     \
-      std::pair<NS::Point, NS::MultiLineString>,                             \
-      std::pair<NS::Point, NS::MultiPolygon>,                                \
-      std::pair<NS::LineString, NS::LineString>,                             \
-      std::pair<NS::LineString, NS::Ring>,                                   \
-      std::pair<NS::LineString, NS::Polygon>,                                \
-      std::pair<NS::LineString, NS::MultiLineString>,                        \
-      std::pair<NS::LineString, NS::MultiPolygon>,                           \
-      std::pair<NS::Ring, NS::LineString>, std::pair<NS::Ring, NS::Ring>,    \
-      std::pair<NS::Ring, NS::Polygon>,                                      \
-      std::pair<NS::Ring, NS::MultiLineString>,                              \
-      std::pair<NS::Ring, NS::MultiPolygon>,                                 \
-      std::pair<NS::Polygon, NS::Point>,                                     \
-      std::pair<NS::Polygon, NS::LineString>,                                \
-      std::pair<NS::Polygon, NS::Ring>, std::pair<NS::Polygon, NS::Polygon>, \
-      std::pair<NS::Polygon, NS::MultiLineString>,                           \
-      std::pair<NS::Polygon, NS::MultiPolygon>,                              \
-      std::pair<NS::MultiLineString, NS::Point>,                             \
-      std::pair<NS::MultiLineString, NS::LineString>,                        \
-      std::pair<NS::MultiLineString, NS::Ring>,                              \
-      std::pair<NS::MultiLineString, NS::Polygon>,                           \
-      std::pair<NS::MultiLineString, NS::MultiLineString>,                   \
-      std::pair<NS::MultiLineString, NS::MultiPolygon>,                      \
-      std::pair<NS::MultiPolygon, NS::Point>,                                \
-      std::pair<NS::MultiPolygon, NS::LineString>,                           \
-      std::pair<NS::MultiPolygon, NS::Ring>,                                 \
-      std::pair<NS::MultiPolygon, NS::Polygon>,                              \
-      std::pair<NS::MultiPolygon, NS::MultiLineString>,                      \
-      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+#define TOUCHES_PAIRS(NS)                                                      \
+  SIMPLE_FEATURE_PAIRS(NS), std::pair<NS::Point, NS::Ring>,                    \
+      std::pair<NS::LineString, NS::Ring>,                                     \
+      std::pair<NS::Ring, NS::LineString>, std::pair<NS::Ring, NS::Ring>,      \
+      std::pair<NS::Ring, NS::Polygon>,                                        \
+      std::pair<NS::Ring, NS::MultiLineString>,                                \
+      std::pair<NS::Ring, NS::MultiPolygon>, std::pair<NS::Polygon, NS::Ring>, \
+      std::pair<NS::MultiLineString, NS::Ring>,                                \
+      std::pair<NS::MultiPolygon, NS::Ring>
 
 /// @brief Initialize the touches algorithm in the given module
 /// @tparam NS Namespace of the geometries (cartesian or geographic)

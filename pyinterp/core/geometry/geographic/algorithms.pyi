@@ -237,135 +237,66 @@ def convex_hull(
 ) -> Polygon: ...
 def correct(geometry: _Concept) -> None: ...
 @overload
-def covered_by(geometry1: Point, geometry2: Point) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: Segment) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: Box) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: LineString) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: Ring) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: Polygon) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: MultiPoint) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: MultiLineString) -> bool: ...
-@overload
-def covered_by(geometry1: Point, geometry2: MultiPolygon) -> bool: ...
-@overload
-def covered_by(geometry1: Box, geometry2: Box) -> bool: ...
-@overload
-def covered_by(geometry1: LineString, geometry2: Box) -> bool: ...
-@overload
-def covered_by(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def covered_by(geometry1: LineString, geometry2: Ring) -> bool: ...
-@overload
-def covered_by(geometry1: LineString, geometry2: Polygon) -> bool: ...
-@overload
-def covered_by(geometry1: LineString, geometry2: MultiLineString) -> bool: ...
-@overload
-def covered_by(geometry1: LineString, geometry2: MultiPolygon) -> bool: ...
-@overload
-def covered_by(geometry1: Ring, geometry2: Box) -> bool: ...
-@overload
-def covered_by(geometry1: Ring, geometry2: Ring) -> bool: ...
-@overload
-def covered_by(geometry1: Ring, geometry2: Polygon) -> bool: ...
-@overload
-def covered_by(geometry1: Ring, geometry2: MultiPolygon) -> bool: ...
-@overload
-def covered_by(geometry1: Polygon, geometry2: Box) -> bool: ...
-@overload
-def covered_by(geometry1: Polygon, geometry2: Ring) -> bool: ...
-@overload
-def covered_by(geometry1: Polygon, geometry2: Polygon) -> bool: ...
-@overload
-def covered_by(geometry1: Polygon, geometry2: MultiPolygon) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: Segment) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: Box) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: LineString) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: Ring) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: Polygon) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: MultiPoint) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: MultiLineString) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPoint, geometry2: MultiPolygon) -> bool: ...
-@overload
-def covered_by(geometry1: MultiLineString, geometry2: Box) -> bool: ...
-@overload
-def covered_by(geometry1: MultiLineString, geometry2: LineString) -> bool: ...
-@overload
-def covered_by(geometry1: MultiLineString, geometry2: Ring) -> bool: ...
-@overload
-def covered_by(geometry1: MultiLineString, geometry2: Polygon) -> bool: ...
-@overload
 def covered_by(
-    geometry1: MultiLineString, geometry2: MultiLineString
+    geometry1: Point | MultiPoint,
+    geometry2: Point
+    | MultiPoint
+    | Segment
+    | LineString
+    | MultiLineString
+    | Box
+    | Ring
+    | Polygon
+    | MultiPolygon,
 ) -> bool: ...
 @overload
 def covered_by(
-    geometry1: MultiLineString, geometry2: MultiPolygon
+    geometry1: LineString | MultiLineString | Polygon | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Box
+    | Ring
+    | Polygon
+    | MultiPolygon,
 ) -> bool: ...
 @overload
-def covered_by(geometry1: MultiPolygon, geometry2: Box) -> bool: ...
+def covered_by(
+    geometry1: Box,
+    geometry2: Box,
+) -> bool: ...
 @overload
-def covered_by(geometry1: MultiPolygon, geometry2: Ring) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPolygon, geometry2: Polygon) -> bool: ...
-@overload
-def covered_by(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
-@overload
-def crosses(geometry1: Point, geometry2: LineString) -> bool: ...
-@overload
-def crosses(geometry1: Point, geometry2: Ring) -> bool: ...
-@overload
-def crosses(geometry1: Point, geometry2: Polygon) -> bool: ...
-@overload
-def crosses(geometry1: Point, geometry2: MultiLineString) -> bool: ...
-@overload
-def crosses(geometry1: Point, geometry2: MultiPolygon) -> bool: ...
-@overload
-def crosses(geometry1: LineString, geometry2: Point) -> bool: ...
-@overload
-def crosses(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def crosses(geometry1: LineString, geometry2: Ring) -> bool: ...
-@overload
-def crosses(geometry1: LineString, geometry2: Polygon) -> bool: ...
-@overload
-def crosses(geometry1: LineString, geometry2: MultiLineString) -> bool: ...
-@overload
-def crosses(geometry1: LineString, geometry2: MultiPolygon) -> bool: ...
-@overload
-def crosses(geometry1: Ring, geometry2: Point) -> bool: ...
-@overload
-def crosses(geometry1: Polygon, geometry2: Point) -> bool: ...
-@overload
-def crosses(geometry1: MultiLineString, geometry2: Point) -> bool: ...
-@overload
-def crosses(geometry1: MultiLineString, geometry2: LineString) -> bool: ...
-@overload
-def crosses(geometry1: MultiLineString, geometry2: Ring) -> bool: ...
-@overload
-def crosses(geometry1: MultiLineString, geometry2: Polygon) -> bool: ...
+def covered_by(
+    geometry1: Ring,
+    geometry2: Box | Ring | Polygon | MultiPolygon,
+) -> bool: ...
 @overload
 def crosses(
-    geometry1: MultiLineString, geometry2: MultiLineString
+    geometry1: Point | LineString | MultiLineString,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Ring
+    | Polygon
+    | MultiPolygon,
 ) -> bool: ...
 @overload
-def crosses(geometry1: MultiLineString, geometry2: MultiPolygon) -> bool: ...
+def crosses(
+    geometry1: MultiPoint | Polygon | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def crosses(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
+def crosses(
+    geometry1: Ring,
+    geometry2: Point,
+) -> bool: ...
 def curvilinear_distance(
     geometry: LineString | Ring,
     spheroid: Spheroid | None = None,
@@ -408,239 +339,107 @@ def densify(
 ) -> MultiPolygon: ...
 @overload
 def difference(
-    geometry1: Ring,
-    geometry2: Ring,
+    geometry1: LineString | MultiLineString,
+    geometry2: LineString | MultiLineString | Polygon | MultiPolygon,
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
-) -> list[Polygon]: ...
+) -> list[LineString]: ...
 @overload
 def difference(
-    geometry1: Ring,
-    geometry2: Polygon,
+    geometry1: Ring | Polygon | MultiPolygon,
+    geometry2: Ring | Polygon | MultiPolygon,
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
 ) -> list[Polygon]: ...
 @overload
-def difference(
-    geometry1: Polygon,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
+def disjoint(
+    geometry1: Point | LineString | Polygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Box
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def difference(
-    geometry1: Polygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
+def disjoint(
+    geometry1: MultiPoint | MultiLineString | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def difference(
-    geometry1: MultiPolygon,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def difference(
-    geometry1: MultiPolygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def difference(
-    geometry1: MultiPolygon,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def difference(
-    geometry1: Ring,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def difference(
-    geometry1: Polygon,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def disjoint(geometry1: Point, geometry2: Point) -> bool: ...
-@overload
-def disjoint(geometry1: Point, geometry2: Box) -> bool: ...
-@overload
-def disjoint(geometry1: Point, geometry2: Polygon) -> bool: ...
-@overload
-def disjoint(geometry1: Point, geometry2: MultiPolygon) -> bool: ...
-@overload
-def disjoint(geometry1: Box, geometry2: Point) -> bool: ...
-@overload
-def disjoint(geometry1: Box, geometry2: Box) -> bool: ...
-@overload
-def disjoint(geometry1: Box, geometry2: Polygon) -> bool: ...
-@overload
-def disjoint(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def disjoint(geometry1: LineString, geometry2: Polygon) -> bool: ...
-@overload
-def disjoint(geometry1: LineString, geometry2: Box) -> bool: ...
-@overload
-def disjoint(geometry1: Polygon, geometry2: Point) -> bool: ...
-@overload
-def disjoint(geometry1: Polygon, geometry2: Box) -> bool: ...
-@overload
-def disjoint(geometry1: Polygon, geometry2: Polygon) -> bool: ...
-@overload
-def disjoint(geometry1: Polygon, geometry2: MultiPolygon) -> bool: ...
-@overload
-def disjoint(geometry1: MultiPolygon, geometry2: Point) -> bool: ...
-@overload
-def disjoint(geometry1: MultiPolygon, geometry2: Polygon) -> bool: ...
-@overload
-def disjoint(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
+def disjoint(
+    geometry1: Box,
+    geometry2: Point | Box | Polygon,
+) -> bool: ...
 @overload
 def distance(
-    geometry1: Point,
-    geometry2: Point,
+    geometry1: Point | LineString | Polygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Box
+    | Polygon
+    | MultiPolygon,
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
 ) -> float: ...
 @overload
 def distance(
-    geometry1: Point,
-    geometry2: Box,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Point,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Point,
-    geometry2: MultiPolygon,
+    geometry1: MultiPoint | MultiLineString | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
 ) -> float: ...
 @overload
 def distance(
     geometry1: Box,
-    geometry2: Point,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Box,
-    geometry2: Box,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Box,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: LineString,
-    geometry2: LineString,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: LineString,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: LineString,
-    geometry2: Box,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Polygon,
-    geometry2: Point,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Polygon,
-    geometry2: Box,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Polygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: Polygon,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: MultiPolygon,
-    geometry2: Point,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: MultiPolygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> float: ...
-@overload
-def distance(
-    geometry1: MultiPolygon,
-    geometry2: MultiPolygon,
+    geometry2: Point | Box | Polygon,
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
 ) -> float: ...
 def envelope(geometry: _Concept) -> Box: ...
 @overload
-def equals(geometry1: Point, geometry2: Point) -> bool: ...
+def equals(
+    geometry1: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def equals(geometry1: Segment, geometry2: Segment) -> bool: ...
+def equals(
+    geometry1: Segment,
+    geometry2: Segment,
+) -> bool: ...
 @overload
-def equals(geometry1: Box, geometry2: Box) -> bool: ...
+def equals(
+    geometry1: Box,
+    geometry2: Box,
+) -> bool: ...
 @overload
-def equals(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def equals(geometry1: Ring, geometry2: Ring) -> bool: ...
-@overload
-def equals(geometry1: Polygon, geometry2: Polygon) -> bool: ...
-@overload
-def equals(geometry1: MultiPoint, geometry2: MultiPoint) -> bool: ...
-@overload
-def equals(geometry1: MultiLineString, geometry2: MultiLineString) -> bool: ...
-@overload
-def equals(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
+def equals(
+    geometry1: Ring,
+    geometry2: Ring,
+) -> bool: ...
 def for_each_point_covered_by(
     source: MultiPoint | LineString | Ring,
     container: Box | Ring | Polygon | MultiPolygon,
@@ -694,129 +493,58 @@ def from_wkt(
 ): ...
 @overload
 def intersection(
-    geometry1: Ring,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: Ring,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: Polygon,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: Polygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: MultiPolygon,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: MultiPolygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: MultiPolygon,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: Ring,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: Polygon,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def intersection(
-    geometry1: LineString,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[LineString]: ...
-@overload
-def intersection(
-    geometry1: LineString,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[LineString]: ...
-@overload
-def intersection(
-    geometry1: LineString,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[LineString]: ...
-@overload
-def intersection(
-    geometry1: LineString,
-    geometry2: LineString,
+    geometry1: LineString | MultiLineString,
+    geometry2: LineString | MultiLineString,
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
 ) -> list[Point]: ...
 @overload
-def intersects(geometry1: Point, geometry2: Point) -> bool: ...
+def intersection(
+    geometry1: LineString,
+    geometry2: Ring | Polygon | MultiPolygon,
+    spheroid: Spheroid | None = None,
+    strategy: Strategy = ...,
+) -> list[LineString]: ...
 @overload
-def intersects(geometry1: Point, geometry2: Box) -> bool: ...
+def intersection(
+    geometry1: MultiLineString,
+    geometry2: Polygon | MultiPolygon,
+    spheroid: Spheroid | None = None,
+    strategy: Strategy = ...,
+) -> list[LineString]: ...
 @overload
-def intersects(geometry1: Point, geometry2: Polygon) -> bool: ...
+def intersection(
+    geometry1: Ring | Polygon | MultiPolygon,
+    geometry2: Ring | Polygon | MultiPolygon,
+    spheroid: Spheroid | None = None,
+    strategy: Strategy = ...,
+) -> list[Polygon]: ...
 @overload
-def intersects(geometry1: Point, geometry2: MultiPolygon) -> bool: ...
+def intersects(
+    geometry1: Point | LineString | Polygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Box
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def intersects(geometry1: Box, geometry2: Point) -> bool: ...
+def intersects(
+    geometry1: MultiPoint | MultiLineString | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def intersects(geometry1: Box, geometry2: Box) -> bool: ...
-@overload
-def intersects(geometry1: Box, geometry2: Polygon) -> bool: ...
-@overload
-def intersects(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def intersects(geometry1: LineString, geometry2: Polygon) -> bool: ...
-@overload
-def intersects(geometry1: LineString, geometry2: Box) -> bool: ...
-@overload
-def intersects(geometry1: Polygon, geometry2: Point) -> bool: ...
-@overload
-def intersects(geometry1: Polygon, geometry2: Box) -> bool: ...
-@overload
-def intersects(geometry1: Polygon, geometry2: Polygon) -> bool: ...
-@overload
-def intersects(geometry1: Polygon, geometry2: MultiPolygon) -> bool: ...
-@overload
-def intersects(geometry1: MultiPolygon, geometry2: Point) -> bool: ...
-@overload
-def intersects(geometry1: MultiPolygon, geometry2: Polygon) -> bool: ...
-@overload
-def intersects(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
+def intersects(
+    geometry1: Box,
+    geometry2: Point | Box | Polygon,
+) -> bool: ...
 def line_interpolate(
     geometry: LineString | Segment,
     distance: float,
@@ -838,55 +566,88 @@ def num_geometries(geometry: _Concept) -> int: ...
 def num_interior_rings(geometry: _Concept) -> int: ...
 def num_points(geometry: _Concept) -> int: ...
 def num_segments(geometry: _Concept) -> int: ...
-@overload
-def overlaps(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def overlaps(geometry1: LineString, geometry2: MultiLineString) -> bool: ...
-@overload
-def overlaps(geometry1: Polygon, geometry2: Polygon) -> bool: ...
-@overload
-def overlaps(geometry1: Polygon, geometry2: MultiPolygon) -> bool: ...
-@overload
-def overlaps(geometry1: MultiLineString, geometry2: LineString) -> bool: ...
-@overload
 def overlaps(
-    geometry1: MultiLineString, geometry2: MultiLineString
+    geometry1: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
 ) -> bool: ...
-@overload
-def overlaps(geometry1: MultiPolygon, geometry2: Polygon) -> bool: ...
-@overload
-def overlaps(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
 def perimeter(
     geometry: Ring | Polygon | MultiPolygon,
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
 ) -> float: ...
 @overload
-def relate(geometry1: Point, geometry2: Point, mask: str) -> bool: ...
-@overload
 def relate(
-    geometry1: LineString, geometry2: LineString, mask: str
+    geometry1: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+    mask: str,
 ) -> bool: ...
 @overload
-def relate(geometry1: Ring, geometry2: Ring, mask: str) -> bool: ...
+def relate(
+    geometry1: Ring,
+    geometry2: Ring | Polygon,
+    mask: str,
+) -> bool: ...
 @overload
-def relate(geometry1: Ring, geometry2: Polygon, mask: str) -> bool: ...
+def relate(
+    geometry1: Polygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Ring
+    | Polygon
+    | MultiPolygon,
+    mask: str,
+) -> bool: ...
 @overload
-def relate(geometry1: Polygon, geometry2: Ring, mask: str) -> bool: ...
+def relation(
+    geometry1: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+) -> str: ...
 @overload
-def relate(geometry1: Polygon, geometry2: Polygon, mask: str) -> bool: ...
+def relation(
+    geometry1: Ring,
+    geometry2: Ring | Polygon,
+) -> str: ...
 @overload
-def relation(geometry1: Point, geometry2: Point) -> str: ...
-@overload
-def relation(geometry1: LineString, geometry2: LineString) -> str: ...
-@overload
-def relation(geometry1: Ring, geometry2: Ring) -> str: ...
-@overload
-def relation(geometry1: Ring, geometry2: Polygon) -> str: ...
-@overload
-def relation(geometry1: Polygon, geometry2: Ring) -> str: ...
-@overload
-def relation(geometry1: Polygon, geometry2: Polygon) -> str: ...
+def relation(
+    geometry1: Polygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Ring
+    | Polygon
+    | MultiPolygon,
+) -> str: ...
 def reverse(geometry: _Concept) -> None: ...
 @overload
 def simplify(
@@ -933,6 +694,8 @@ def to_geojson(
 ) -> str: ...
 def to_wkt(
     geometry: Point
+    | Segment
+    | Box
     | LineString
     | Ring
     | Polygon
@@ -941,75 +704,45 @@ def to_wkt(
     | MultiPolygon,
 ) -> str: ...
 @overload
-def touches(geometry1: Point, geometry2: Point) -> bool: ...
+def symmetric_difference(
+    geometry1: LineString | MultiLineString,
+    geometry2: LineString | MultiLineString,
+    spheroid: Spheroid | None = None,
+    strategy: Strategy = ...,
+) -> list[LineString]: ...
 @overload
-def touches(geometry1: Point, geometry2: LineString) -> bool: ...
-@overload
-def touches(geometry1: Point, geometry2: Ring) -> bool: ...
-@overload
-def touches(geometry1: Point, geometry2: Polygon) -> bool: ...
-@overload
-def touches(geometry1: Point, geometry2: MultiLineString) -> bool: ...
-@overload
-def touches(geometry1: Point, geometry2: MultiPolygon) -> bool: ...
-@overload
-def touches(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def touches(geometry1: LineString, geometry2: Ring) -> bool: ...
-@overload
-def touches(geometry1: LineString, geometry2: Polygon) -> bool: ...
-@overload
-def touches(geometry1: LineString, geometry2: MultiLineString) -> bool: ...
-@overload
-def touches(geometry1: LineString, geometry2: MultiPolygon) -> bool: ...
-@overload
-def touches(geometry1: Ring, geometry2: LineString) -> bool: ...
-@overload
-def touches(geometry1: Ring, geometry2: Ring) -> bool: ...
-@overload
-def touches(geometry1: Ring, geometry2: Polygon) -> bool: ...
-@overload
-def touches(geometry1: Ring, geometry2: MultiLineString) -> bool: ...
-@overload
-def touches(geometry1: Ring, geometry2: MultiPolygon) -> bool: ...
-@overload
-def touches(geometry1: Polygon, geometry2: Point) -> bool: ...
-@overload
-def touches(geometry1: Polygon, geometry2: LineString) -> bool: ...
-@overload
-def touches(geometry1: Polygon, geometry2: Ring) -> bool: ...
-@overload
-def touches(geometry1: Polygon, geometry2: Polygon) -> bool: ...
-@overload
-def touches(geometry1: Polygon, geometry2: MultiLineString) -> bool: ...
-@overload
-def touches(geometry1: Polygon, geometry2: MultiPolygon) -> bool: ...
-@overload
-def touches(geometry1: MultiLineString, geometry2: Point) -> bool: ...
-@overload
-def touches(geometry1: MultiLineString, geometry2: LineString) -> bool: ...
-@overload
-def touches(geometry1: MultiLineString, geometry2: Ring) -> bool: ...
-@overload
-def touches(geometry1: MultiLineString, geometry2: Polygon) -> bool: ...
+def symmetric_difference(
+    geometry1: Ring | Polygon | MultiPolygon,
+    geometry2: Ring | Polygon | MultiPolygon,
+    spheroid: Spheroid | None = None,
+    strategy: Strategy = ...,
+) -> list[Polygon]: ...
 @overload
 def touches(
-    geometry1: MultiLineString, geometry2: MultiLineString
+    geometry1: Point | LineString | MultiLineString | Polygon | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Ring
+    | Polygon
+    | MultiPolygon,
 ) -> bool: ...
 @overload
-def touches(geometry1: MultiLineString, geometry2: MultiPolygon) -> bool: ...
+def touches(
+    geometry1: MultiPoint,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def touches(geometry1: MultiPolygon, geometry2: Point) -> bool: ...
-@overload
-def touches(geometry1: MultiPolygon, geometry2: LineString) -> bool: ...
-@overload
-def touches(geometry1: MultiPolygon, geometry2: Ring) -> bool: ...
-@overload
-def touches(geometry1: MultiPolygon, geometry2: Polygon) -> bool: ...
-@overload
-def touches(geometry1: MultiPolygon, geometry2: MultiLineString) -> bool: ...
-@overload
-def touches(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
+def touches(
+    geometry1: Ring,
+    geometry2: LineString | MultiLineString | Ring | Polygon | MultiPolygon,
+) -> bool: ...
 @overload
 def transform_to_box(geometry: Box) -> Box: ...
 @overload
@@ -1074,69 +807,6 @@ def transform_to_ring(geometry: Polygon) -> Ring: ...
 def transform_to_segment(geometry: Segment) -> Segment: ...
 @overload
 def union(
-    geometry1: Ring,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: Ring,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: Polygon,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: Polygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: MultiPolygon,
-    geometry2: Ring,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: MultiPolygon,
-    geometry2: Polygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: MultiPolygon,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: Ring,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
-    geometry1: Polygon,
-    geometry2: MultiPolygon,
-    spheroid: Spheroid | None = None,
-    strategy: Strategy = ...,
-) -> list[Polygon]: ...
-@overload
-def union(
     geometry1: LineString,
     geometry2: LineString,
     spheroid: Spheroid | None = None,
@@ -1149,65 +819,58 @@ def union(
     spheroid: Spheroid | None = None,
     strategy: Strategy = ...,
 ) -> list[LineString]: ...
+@overload
+def union(
+    geometry1: Ring | Polygon | MultiPolygon,
+    geometry2: Ring | Polygon | MultiPolygon,
+    spheroid: Spheroid | None = None,
+    strategy: Strategy = ...,
+) -> list[Polygon]: ...
 def unique(geometry: _Concept) -> None: ...
 @overload
-def within(geometry1: Point, geometry2: Point) -> bool: ...
+def within(
+    geometry1: Point,
+    geometry2: Point
+    | MultiPoint
+    | Segment
+    | LineString
+    | MultiLineString
+    | Box
+    | Ring
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def within(geometry1: Point, geometry2: Segment) -> bool: ...
+def within(
+    geometry1: MultiPoint,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def within(geometry1: Point, geometry2: Box) -> bool: ...
+def within(
+    geometry1: LineString | MultiLineString | Polygon | MultiPolygon,
+    geometry2: Point
+    | MultiPoint
+    | LineString
+    | MultiLineString
+    | Ring
+    | Polygon
+    | MultiPolygon,
+) -> bool: ...
 @overload
-def within(geometry1: Point, geometry2: LineString) -> bool: ...
+def within(
+    geometry1: Box,
+    geometry2: Box,
+) -> bool: ...
 @overload
-def within(geometry1: Point, geometry2: Ring) -> bool: ...
-@overload
-def within(geometry1: Point, geometry2: Polygon) -> bool: ...
-@overload
-def within(geometry1: Point, geometry2: MultiPoint) -> bool: ...
-@overload
-def within(geometry1: Point, geometry2: MultiLineString) -> bool: ...
-@overload
-def within(geometry1: Point, geometry2: MultiPolygon) -> bool: ...
-@overload
-def within(geometry1: Box, geometry2: Box) -> bool: ...
-@overload
-def within(geometry1: LineString, geometry2: LineString) -> bool: ...
-@overload
-def within(geometry1: LineString, geometry2: Ring) -> bool: ...
-@overload
-def within(geometry1: LineString, geometry2: Polygon) -> bool: ...
-@overload
-def within(geometry1: LineString, geometry2: MultiLineString) -> bool: ...
-@overload
-def within(geometry1: LineString, geometry2: MultiPolygon) -> bool: ...
-@overload
-def within(geometry1: Ring, geometry2: Ring) -> bool: ...
-@overload
-def within(geometry1: Ring, geometry2: Polygon) -> bool: ...
-@overload
-def within(geometry1: Ring, geometry2: MultiPolygon) -> bool: ...
-@overload
-def within(geometry1: Polygon, geometry2: Ring) -> bool: ...
-@overload
-def within(geometry1: Polygon, geometry2: Polygon) -> bool: ...
-@overload
-def within(geometry1: Polygon, geometry2: MultiPolygon) -> bool: ...
-@overload
-def within(geometry1: MultiLineString, geometry2: LineString) -> bool: ...
-@overload
-def within(geometry1: MultiLineString, geometry2: Ring) -> bool: ...
-@overload
-def within(geometry1: MultiLineString, geometry2: Polygon) -> bool: ...
-@overload
-def within(geometry1: MultiLineString, geometry2: MultiLineString) -> bool: ...
-@overload
-def within(geometry1: MultiLineString, geometry2: MultiPolygon) -> bool: ...
-@overload
-def within(geometry1: MultiPolygon, geometry2: Ring) -> bool: ...
-@overload
-def within(geometry1: MultiPolygon, geometry2: Polygon) -> bool: ...
-@overload
-def within(geometry1: MultiPolygon, geometry2: MultiPolygon) -> bool: ...
+def within(
+    geometry1: Ring,
+    geometry2: Ring | Polygon | MultiPolygon,
+) -> bool: ...
 
 class Strategy(enum.Enum):
     ANDOYER = ...

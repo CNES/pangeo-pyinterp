@@ -27,13 +27,9 @@ Returns:
 
 /// @brief Macro to create geometry pairs for the equals predicate
 /// equals works only for same-type comparisons in many cases
-#define EQUALS_PAIRS(NS)                                                      \
-  std::pair<NS::Point, NS::Point>, std::pair<NS::Segment, NS::Segment>,       \
-      std::pair<NS::Box, NS::Box>, std::pair<NS::LineString, NS::LineString>, \
-      std::pair<NS::Ring, NS::Ring>, std::pair<NS::Polygon, NS::Polygon>,     \
-      std::pair<NS::MultiPoint, NS::MultiPoint>,                              \
-      std::pair<NS::MultiLineString, NS::MultiLineString>,                    \
-      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+#define EQUALS_PAIRS(NS)                                         \
+  SIMPLE_FEATURE_PAIRS(NS), std::pair<NS::Segment, NS::Segment>, \
+      std::pair<NS::Box, NS::Box>, std::pair<NS::Ring, NS::Ring>
 
 /// @brief Initialize the equals algorithm in the given module
 /// @tparam NS Namespace of the geometries (cartesian or geographic)

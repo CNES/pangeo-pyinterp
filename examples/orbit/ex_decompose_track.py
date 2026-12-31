@@ -174,6 +174,7 @@ for seg in segments_bands:
 # Visualizing the Segments
 # =========================
 # Plot each decomposition strategy separately:
+#
 # - latitude_bands: color by latitude zone (south/mid/north)
 # - monotonic: color by segment index (zone is not the relevant split axis)
 

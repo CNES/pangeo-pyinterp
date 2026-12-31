@@ -43,12 +43,18 @@ Returns:
 // Macro for linestring-polygon intersection pairs (returns linestrings)
 #define INTERSECTION_LINESTRING_POLYGON_PAIRS(NS)                              \
   std::pair<NS::LineString, NS::Ring>, std::pair<NS::LineString, NS::Polygon>, \
+      std::pair<NS::LineString, NS::MultiPolygon>,                             \
+      std::pair<NS::MultiLineString, NS::Polygon>,                             \
+      std::pair<NS::MultiLineString, NS::MultiPolygon>,                        \
       std::pair<NS::Ring, NS::LineString>,                                     \
       std::pair<NS::Polygon, NS::LineString>
 
 // Macro for linestring-linestring intersection pairs (returns points)
-#define INTERSECTION_LINESTRING_PAIRS(NS) \
-  std::pair<NS::LineString, NS::LineString>
+#define INTERSECTION_LINESTRING_PAIRS(NS)             \
+  std::pair<NS::LineString, NS::LineString>,          \
+      std::pair<NS::LineString, NS::MultiLineString>, \
+      std::pair<NS::MultiLineString, NS::LineString>, \
+      std::pair<NS::MultiLineString, NS::MultiLineString>
 
 auto init_intersection(nanobind::module_& m) -> void {
   // Polygon-polygon intersection

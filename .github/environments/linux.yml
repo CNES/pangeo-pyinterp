@@ -1,7 +1,7 @@
 name: pyinterp
 dependencies:
   - cxx-compiler
-  - libboost-devel
+  - libboost-devel >= 1.93
   - cmake
   # 7.18.0 anchors LCOV functions on docstrings without a matching line record.
   # Use the last working exporter with genhtml until both agree on these ranges.

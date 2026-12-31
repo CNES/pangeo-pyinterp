@@ -11,6 +11,7 @@
 
 #include "pyinterp/geometry/geographic/algorithms/difference.hpp"
 #include "pyinterp/geometry/geographic/algorithms/intersection.hpp"
+#include "pyinterp/geometry/geographic/algorithms/symmetric_difference.hpp"
 #include "pyinterp/geometry/geographic/algorithms/union.hpp"
 #include "pyinterp/pybind/geometry/geographic/overlay.hpp"
 
@@ -25,9 +26,17 @@ auto overlay_strategy(const Geometry1 &geometry1, const Geometry2 &geometry2,
                       const std::optional<Spheroid> &spheroid)
     -> std::vector<Result> {
   if constexpr (Operation == Overlay::kDifference) {
-    static_assert(std::same_as<Result, Polygon>);
-    return difference<Geometry1, Geometry2, Method>(geometry1, geometry2,
-                                                    spheroid);
+    if constexpr (std::same_as<Result, Polygon>) {
+      return difference<Geometry1, Geometry2, Method>(geometry1, geometry2,
+                                                      spheroid);
+    } else {
+      static_assert(std::same_as<Result, LineString>);
+      return difference_linestring<Geometry1, Geometry2, Method>(
+          geometry1, geometry2, spheroid);
+    }
+  } else if constexpr (Operation == Overlay::kSymmetricDifference) {
+    return symmetric_difference<Result, Geometry1, Geometry2, Method>(
+        geometry1, geometry2, spheroid);
   } else if constexpr (Operation == Overlay::kIntersection) {
     if constexpr (std::same_as<Result, Polygon>) {
       return intersection_polygon<Geometry1, Geometry2, Method>(

@@ -43,10 +43,9 @@ Examples:
 
 /// @brief Macro for geometry pairs that support relation
 /// Note: Segment, Box pairs not supported by Boost.Geometry relation
-#define RELATION_PAIRS(NS)                                                    \
-  std::pair<NS::Point, NS::Point>, std::pair<NS::LineString, NS::LineString>, \
-      std::pair<NS::Ring, NS::Ring>, std::pair<NS::Ring, NS::Polygon>,        \
-      std::pair<NS::Polygon, NS::Ring>, std::pair<NS::Polygon, NS::Polygon>
+#define RELATION_PAIRS(NS)                                 \
+  SIMPLE_FEATURE_PAIRS(NS), std::pair<NS::Ring, NS::Ring>, \
+      std::pair<NS::Ring, NS::Polygon>, std::pair<NS::Polygon, NS::Ring>
 
 /// @brief Helper to define relation for geometry pairs
 /// @tparam GeometryPairs Pairs of geometry types

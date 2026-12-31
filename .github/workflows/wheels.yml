@@ -57,23 +57,28 @@ jobs:
           fetch-depth: 0
           fetch-tags: true
 
-      # Boost 1.90+ headers are required on all platforms.
+      # Boost 1.93+ headers are required on all platforms.
       # Linux: handled inside the manylinux container via before-all (pyproject.toml).
-      # macOS: handled via brew in before-all (pyproject.toml).
-      # Windows: micromamba is set up here (same toolchain as the CI workflow)
-      #          so the conda prefix is available before cibuildwheel runs.
-      - name: Install Boost headers (Windows)
-        if: runner.os == 'Windows'
+      # macOS and Windows: micromamba is set up here (same toolchain as the CI
+      # workflow) so the conda prefix is available before cibuildwheel runs.
+      # Homebrew is not used on macOS: it may lag behind the required version.
+      - name: Install Boost headers (macOS and Windows)
+        if: runner.os != 'Linux'
         uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39 # v3.2.1
         with:
           cache-downloads: true
           condarc: |
             channels:
               - conda-forge
-          create-args: "libboost-headers>=1.90"
+          create-args: "libboost-headers>=1.93"
           environment-name: boost-deps
           generate-run-shell: false
           init-shell: none
+
+      - name: Export Boost prefix to GITHUB_ENV (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: echo "BOOST_PREFIX=${MAMBA_ROOT_PREFIX}/envs/boost-deps" >> "$GITHUB_ENV"
 
       - name: Export Boost prefix to GITHUB_ENV (Windows)
         if: runner.os == 'Windows'
