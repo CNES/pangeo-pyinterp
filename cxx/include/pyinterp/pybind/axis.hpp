@@ -58,8 +58,8 @@ class Axis : public math::Axis<T> {
   /// @brief Find the axis element that contains the given coordinate position.
   ///
   /// @param[in] coordinates Positions in this coordinate system
-  /// @param[in] bounded If false, returns the closest value to an index outside
-  /// the axis definition range
+  /// @param[in] bounded If true, returns the closest index for a coordinate
+  /// outside the axis definition range
   /// @return Vector containing the indexes corresponding to the nearest points
   /// on the axis, or -1 if bounded is false and the coordinate is outside the
   /// axis limits

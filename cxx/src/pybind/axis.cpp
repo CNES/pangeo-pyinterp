@@ -69,12 +69,12 @@ If a coordinate lies outside the axis range, behavior depends on the
 
 Args:
     coordinates: Positions in this coordinate system.
-    bounded: If True, coordinates outside the axis range yield -1.
-        If False, the index of the closest axis value is returned.
+    bounded: If False, coordinates outside the axis range yield -1.
+        If True, the index of the closest axis value is returned.
 
 Returns:
     Index of the grid point containing the coordinate, or -1 for
-    out-of-range coordinates when bounded is True.
+    out-of-range coordinates when bounded is False.
 )";
 
 constexpr const char *const kFindIndexesDoc =

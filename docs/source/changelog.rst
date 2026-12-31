@@ -52,6 +52,10 @@ Documentation
   overloads are merged: the geometries accepted are listed in a table.
 * ``algorithms.is_valid`` and ``algorithms.correct`` documented the wrong
   orientation: the exterior rings are clockwise and the holes counterclockwise.
+* The description of the parameter ``bounded`` of ``Axis.find_index`` and
+  ``TemporalAxis.find_index`` was reversed: the values out of the axis give the
+  index of the nearest end by default, and -1 with ``bounded=False``.
+* The examples on axes, geohashes and gap filling are shorter.
 
 Bug Fixes
 ~~~~~~~~~
