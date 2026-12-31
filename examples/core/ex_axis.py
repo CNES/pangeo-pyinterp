@@ -68,10 +68,10 @@ matplotlib.pyplot.show()
 # With a ``period``, the axis is a circle: 361° is the same as 1°, and the
 # values around 359.5° are the last and the first ones. Without it, the
 # interpolation would leave a gap between 359° and 360°.
-longitudes = pyinterp.Axis(numpy.arange(360.0), period=360)
-print(longitudes)
-print(longitudes.find_index(numpy.array([361.0, -1.0])))
-print(longitudes.find_indexes(numpy.array([359.5])))
+circle = pyinterp.Axis(numpy.arange(360.0), period=360)
+print(circle)
+print(circle.find_index(numpy.array([361.0, -1.0])))
+print(circle.find_indexes(numpy.array([359.5])))
 
 # %%
 # Dates
