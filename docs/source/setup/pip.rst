@@ -33,7 +33,9 @@ The ``xarray`` extra also installs `xarray <https://xarray.dev/>`_, needed by
    pip install -U "pyinterp[xarray]"
 
 The ``dask`` extra installs `Dask <https://docs.dask.org/>`_, needed by the
-:mod:`pyinterp.dask` helpers; the extras can be combined:
+:mod:`pyinterp.dask` helpers. The ``plot`` extra installs `matplotlib
+<https://matplotlib.org/>`_, needed to draw the geometries with their ``plot``
+method. The extras can be combined:
 
 .. code-block:: bash
 
