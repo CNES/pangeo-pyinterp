@@ -26,7 +26,7 @@ Returns:
     Vector of interpolated values.
 
 Raises:
-    IndexError: If a point is out of the grid bounds
+    ValueError: If a point is out of the grid bounds
       and `config.common.bounds_error` is set to `True`.
 )doc";
 
@@ -42,7 +42,7 @@ Returns:
     Vector of derivative values.
 
 Raises:
-    IndexError: If a point is out of the grid bounds
+    ValueError: If a point is out of the grid bounds
       and `config.common.bounds_error` is set to `True`.
 )doc";
 

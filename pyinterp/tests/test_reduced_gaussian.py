@@ -126,7 +126,7 @@ def test_outside_mesh(mesh: rg.Mesh) -> None:
     result = rg.interpolate(grid, np.array([0.0, 0.0]), np.array([89.9, 0.0]))
     assert np.isnan(result["f"][0])
     assert np.isfinite(result["f"][1])
-    with pytest.raises(IndexError, match="outside the mesh"):
+    with pytest.raises(ValueError, match="outside the mesh"):
         rg.interpolate(
             grid, np.array([0.0]), np.array([89.9]), bounds_error=True
         )
@@ -221,7 +221,7 @@ def test_zone_from_points(mesh: rg.Mesh) -> None:
     other_lon, other_lat = cand_lon[missing[:1]], cand_lat[missing[:1]]
     assert other_lon.size == 1
     assert np.isnan(rg.interpolate(regional, other_lon, other_lat)["v"]).all()
-    with pytest.raises(IndexError, match="zone of step 0"):
+    with pytest.raises(ValueError, match="zone of step 0"):
         rg.interpolate(regional, other_lon, other_lat, bounds_error=True)
 
 
@@ -321,7 +321,7 @@ def test_series_rules(mesh: rg.Mesh) -> None:
     gap = rg.interpolate(series, qlon, qlat, dates, max_step_gap=6)["f"]
     assert np.isfinite(gap[0])
     assert np.isnan(gap[1:]).all()
-    with pytest.raises(IndexError, match="outside the series"):
+    with pytest.raises(ValueError, match="outside the series"):
         rg.interpolate(
             series, qlon, qlat, dates, max_step_gap=6, bounds_error=True
         )

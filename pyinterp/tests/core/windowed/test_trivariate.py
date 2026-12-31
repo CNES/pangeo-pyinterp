@@ -206,7 +206,7 @@ class TestTrivariateWindowed:
         config = self.make_config(
             windowed.Trivariate.bilinear
         ).with_bounds_error(True)
-        with pytest.raises((ValueError, IndexError), match="out of bounds"):
+        with pytest.raises(ValueError, match="out of bounds"):
             core.trivariate(grid, x, y, z, config)
 
     def test_window_size_configuration(self) -> None:

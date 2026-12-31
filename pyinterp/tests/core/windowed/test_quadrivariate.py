@@ -239,7 +239,7 @@ class TestQuadrivariateWindowed:
         config = self.make_config(
             windowed.Quadrivariate.bilinear
         ).with_bounds_error(True)
-        with pytest.raises((ValueError, IndexError), match="out of bounds"):
+        with pytest.raises(ValueError, match="out of bounds"):
             core.quadrivariate(grid, x, y, z, u, config)
 
     def test_window_size_configuration(self) -> None:

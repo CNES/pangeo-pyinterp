@@ -214,7 +214,7 @@ class TestUnivariateWindowed:
         config = self.make_config(
             windowed.Univariate.linear,
         ).with_bounds_error(True)
-        with pytest.raises((ValueError, IndexError), match="out of bounds"):
+        with pytest.raises(ValueError, match="out of bounds"):
             core.univariate(grid, x, config)
 
     def test_bounds_error_derivative(self) -> None:
@@ -235,7 +235,7 @@ class TestUnivariateWindowed:
         config = self.make_config(
             windowed.Univariate.linear,
         ).with_bounds_error(True)
-        with pytest.raises((ValueError, IndexError), match="out of bounds"):
+        with pytest.raises(ValueError, match="out of bounds"):
             core.univariate_derivative(grid, x, config)
 
     def test_window_size_configuration(self) -> None:
