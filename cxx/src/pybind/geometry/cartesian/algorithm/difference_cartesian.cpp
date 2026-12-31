@@ -44,6 +44,17 @@ Returns:
       std::pair<NS::Ring, NS::MultiPolygon>,                                 \
       std::pair<NS::Polygon, NS::MultiPolygon>
 
+// Macro for linear geometries, minus linear or areal geometries
+#define DIFFERENCE_LINESTRING_PAIRS(NS)                    \
+  std::pair<NS::LineString, NS::LineString>,               \
+      std::pair<NS::LineString, NS::MultiLineString>,      \
+      std::pair<NS::LineString, NS::Polygon>,              \
+      std::pair<NS::LineString, NS::MultiPolygon>,         \
+      std::pair<NS::MultiLineString, NS::LineString>,      \
+      std::pair<NS::MultiLineString, NS::MultiLineString>, \
+      std::pair<NS::MultiLineString, NS::Polygon>,         \
+      std::pair<NS::MultiLineString, NS::MultiPolygon>
+
 auto init_difference(nanobind::module_& m) -> void {
   auto difference_impl = [](const auto& g1, const auto& g2) -> auto {
     nanobind::gil_scoped_release release;
@@ -54,6 +65,17 @@ auto init_difference(nanobind::module_& m) -> void {
   geometry::pybind::define_binary_predicate<
       decltype(difference_impl), DIFFERENCE_POLYGON_PAIRS(cartesian)>(
       m, "difference", kDifferenceDoc, std::move(difference_impl));
+
+  auto linestring_difference_impl = [](const auto& g1, const auto& g2) -> auto {
+    nanobind::gil_scoped_release release;
+    std::vector<LineString> result;
+    boost::geometry::difference(g1, g2, result);
+    return result;
+  };
+  geometry::pybind::define_binary_predicate<
+      decltype(linestring_difference_impl),
+      DIFFERENCE_LINESTRING_PAIRS(cartesian)>(
+      m, "difference", kDifferenceDoc, std::move(linestring_difference_impl));
 }
 
 }  // namespace pyinterp::geometry::cartesian::pybind

@@ -11,7 +11,6 @@
 
 #include <Eigen/Core>
 #include <boost/geometry.hpp>
-#include <format>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -19,6 +18,7 @@
 #include "pyinterp/geometry/geographic/multi_polygon.hpp"
 #include "pyinterp/geometry/geographic/polygon.hpp"
 #include "pyinterp/pybind/geometry/container_view.hpp"
+#include "pyinterp/pybind/geometry/wkt_writer.hpp"
 #include "pyinterp/pybind/ndarray_serialization.hpp"
 
 namespace nb = nanobind;
@@ -165,18 +165,19 @@ auto init_multipolygon(nb::module_& m) -> void {
           [](const MultiPolygon& a, const MultiPolygon& b) -> bool {
             return boost::geometry::equals(a, b);
           },
-          "other"_a, "Check if two multipolygons are equal.")
+          "other"_a, nb::is_operator(), "Check if two multipolygons are equal.")
       .def(
           "__ne__",
           [](const MultiPolygon& a, const MultiPolygon& b) -> bool {
             return !boost::geometry::equals(a, b);
           },
-          "other"_a, "Check if two multipolygons are not equal.")
+          "other"_a, nb::is_operator(),
+          "Check if two multipolygons are not equal.")
       // Repr/str
       .def(
           "__repr__",
           [](const MultiPolygon& self) -> std::string {
-            return std::format("MultiPolygon({} polygons)", self.size());
+            return geometry::pybind::wkt_repr(self);
           },
           "Return the official string representation of the multipolygon.")
       .def(
@@ -214,6 +215,9 @@ auto init_multipolygon(nb::module_& m) -> void {
             }
           },
           "state"_a, "Restore the multipolygon from the serialized state.");
+
+  // Compared by value and mutable: not hashable.
+  m.attr("MultiPolygon").attr("__hash__") = nb::none();
 
   // Bind view class
   bind_container_view<PolygonsView, Polygon>(m, "_PolygonsView", "polygon");

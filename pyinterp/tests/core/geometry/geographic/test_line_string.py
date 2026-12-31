@@ -121,7 +121,7 @@ def test_linestring_repr() -> None:
     lat = np.array([0.0, 5.0, 0.0])
     line = LineString(lon, lat)
 
-    assert repr(line) == "LineString(3 points)"
+    assert repr(line) == "<LINESTRING(0 0,5 5,10 0)>"
     assert "LineString[" in str(line)
 
 

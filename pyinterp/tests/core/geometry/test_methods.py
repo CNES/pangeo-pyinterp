@@ -1,0 +1,413 @@
+# Copyright (c) 2026 CNES.
+#
+# All rights reserved. Use of this source code is governed by a
+# BSD-style license that can be found in the LICENSE file.
+"""Tests of the fluent methods of the geometries."""
+
+from __future__ import annotations
+
+import itertools
+import json
+import math
+from typing import TYPE_CHECKING, Any
+
+import numpy as np
+import pytest
+
+from ....core.geometry import cartesian, geographic
+
+
+if TYPE_CHECKING:
+    import types
+
+SYSTEMS = pytest.mark.parametrize(
+    "system", [cartesian, geographic], ids=["cartesian", "geographic"]
+)
+
+SQUARE = [(0.0, 0.0), (0.0, 10.0), (10.0, 10.0), (10.0, 0.0)]
+
+NAMES = (
+    "Point",
+    "MultiPoint",
+    "Segment",
+    "LineString",
+    "MultiLineString",
+    "Box",
+    "Ring",
+    "Polygon",
+    "MultiPolygon",
+)
+
+PREDICATES = (
+    "intersects",
+    "disjoint",
+    "within",
+    "covered_by",
+    "touches",
+    "crosses",
+    "overlaps",
+    "equals",
+)
+
+
+def shift(points: list[tuple[float, float]], dx: float) -> list[Any]:
+    """Shift points along the X axis."""
+    return [(x + dx, y) for x, y in points]
+
+
+def sample(system: types.ModuleType) -> dict[str, Any]:
+    """Build a geometry of each type, all holding the point (5, 5)."""
+    polygon = system.Polygon(SQUARE)
+    line = system.LineString([(-5, 5), (5, 5), (5, 20)])
+    return {
+        "Point": system.Point(5, 5),
+        "MultiPoint": system.MultiPoint([(5, 5), (30, 30)]),
+        "Segment": system.Segment((5, -5), (5, 15)),
+        "LineString": line,
+        "MultiLineString": system.MultiLineString([line]),
+        "Box": system.Box((5, 5), (15, 15)),
+        "Ring": system.Ring(SQUARE),
+        "Polygon": polygon,
+        "MultiPolygon": system.MultiPolygon([polygon]),
+    }
+
+
+@SYSTEMS
+@pytest.mark.parametrize("pair", list(itertools.product(NAMES, NAMES)))
+def test_all_pairs(system: types.ModuleType, pair: tuple[str, str]) -> None:
+    """Every pair of geometries is accepted, with consistent results."""
+    geoms = sample(system)
+    a, b = geoms[pair[0]], geoms[pair[1]]
+    for name in PREDICATES:
+        assert isinstance(getattr(a, name)(b), bool)
+    assert a.intersects(b)
+    assert not a.disjoint(b)
+    assert a.distance(b) == 0
+    assert a.contains(b) == b.within(a)
+    assert a.covers(b) == b.covered_by(a)
+    matrix = a.relation(b)
+    assert len(matrix) == 9
+    assert a.relate(b, matrix)
+    # Transposing the matrix swaps the geometries
+    assert b.relation(a) == "".join(matrix[i::3] for i in range(3))
+    assert a.crosses(b) == b.crosses(a)
+    assert a.touches(b) == b.touches(a)
+    assert a.overlaps(b) == b.overlaps(a)
+    assert a.equals(b) == b.equals(a)
+
+
+@SYSTEMS
+@pytest.mark.parametrize("name", NAMES)
+def test_every_method(system: types.ModuleType, name: str) -> None:
+    """Every method handles every type of geometry."""
+    geom = sample(system)[name]
+    copy = sample(system)[name]
+    assert geom.equals(geom)
+    assert not geom.is_empty()
+    assert isinstance(geom.is_simple(), bool)
+    assert isinstance(geom.is_valid(return_reason=True), tuple)
+    for value in (geom.area(), geom.length(), geom.perimeter()):
+        assert value >= 0
+    bounds = geom.bounds()
+    assert bounds[0] <= bounds[2]
+    assert bounds[1] <= bounds[3]
+    assert isinstance(geom.envelope(), system.Box)
+    assert isinstance(geom.convex_hull(), system.Polygon)
+    assert isinstance(geom.closest_points(system.Point(50, 0)), system.Segment)
+    for result in (geom.reversed(), geom.corrected()):
+        assert type(result) is type(geom)
+        assert result is not geom
+    assert type(geom.without_duplicates()) is type(geom)
+    assert type(geom.simplify(1e-3)) is type(geom)
+    # The distance is in meters in geographic coordinates
+    assert geom.densify(1e6).equals(geom) or system is geographic
+    assert geom.to_wkt() == system.algorithms.to_wkt(geom)
+    assert geom.__geo_interface__ == json.loads(geom.to_geojson())
+    # Nothing modified the object
+    assert geom == copy
+
+
+@SYSTEMS
+def test_same_values_as_the_functions(system: types.ModuleType) -> None:
+    """The methods forward the calls to the functions."""
+    algorithms = system.algorithms
+    a, b = system.Polygon(SQUARE), system.Polygon(shift(SQUARE, 5))
+    line = system.LineString([(-5, 5), (15, 6)])
+    assert a.area() == algorithms.area(a)
+    assert a.perimeter() == algorithms.perimeter(a)
+    assert line.length() == algorithms.length(line)
+    assert a.distance(system.Point(20, 5)) == algorithms.distance(
+        a, system.Point(20, 5)
+    )
+    assert list(a & b) == algorithms.intersection(a, b)
+    assert list(a | b) == algorithms.union(a, b)
+    assert list(a - b) == algorithms.difference(a, b)
+    assert list(line & a) == algorithms.intersection(line, a)
+
+
+@SYSTEMS
+def test_overlay_types(system: types.ModuleType) -> None:
+    """The overlays return a collection depending on the dimensions."""
+    a, b = system.Polygon(SQUARE), system.Box((5, 5), (15, 15))
+    line = system.LineString([(-5, 5), (15, 5)])
+    other = system.Segment((5, -5), (5, 15))
+    for result in (a & b, a | b, a - b, a ^ b, a - line):
+        assert isinstance(result, system.MultiPolygon)
+        assert result.is_valid()
+    for result in (line & a, a & line, line - a, line - other, line | other):
+        assert isinstance(result, system.MultiLineString)
+    for result in (line & other, system.Point(5, 5) & a):
+        assert isinstance(result, system.MultiPoint)
+        assert len(result) == 1
+    assert line.intersection(a).length() + line.difference(
+        a
+    ).length() == pytest.approx(line.length())
+
+
+@SYSTEMS
+def test_overlay_areas(system: types.ModuleType) -> None:
+    """The areas of the overlays are consistent, whatever the orientation."""
+    a, b = system.Polygon(SQUARE), system.Polygon(shift(SQUARE, 4))
+    # The rings of an existing polygon can still be modified
+    a.outer = system.Ring(SQUARE)
+    system.algorithms.reverse(a)
+    shared = (a & b).area()
+    assert shared > 0
+    assert (a | b).area() == pytest.approx(a.area() + b.area() - shared)
+    assert (a - b).area() == pytest.approx(a.area() - shared)
+    assert (a ^ b).area() == pytest.approx(a.area() + b.area() - 2 * shared)
+    assert a.symmetric_difference(b).area() == (a ^ b).area()
+
+
+def test_symmetric_difference_function() -> None:
+    """boost::geometry::sym_difference is wrong for these polygons."""
+    a = cartesian.Polygon([(5, 1), (2, 0), (0, 2), (3, 1), (5, 1)])
+    b = cartesian.Polygon([(0, 4), (2, 3), (5, 5), (0, 1), (0, 2), (0, 4)])
+    parts = cartesian.algorithms.symmetric_difference(a, b)
+    assert sum(cartesian.algorithms.area(p) for p in parts) == pytest.approx(
+        6.673202614379084
+    )
+
+    c, d = (cartesian.algorithms.convert_to_geographic(g) for g in (a, b))
+    pieces = geographic.algorithms.symmetric_difference(c, d)
+    area = sum(geographic.algorithms.area(p) for p in pieces)
+    assert area == pytest.approx(
+        c.area() + d.area() - 2 * (c & d).area(), rel=1e-5
+    )
+
+
+def test_overlay_with_repeated_vertices() -> None:
+    """The repeated vertices do not change the result."""
+    box = cartesian.Box((0, 5), (2, 6))
+    polygon = cartesian.Polygon([(1, 5), (1, 5), (6, 3), (5, 0), (5, 2)])
+    assert (box & polygon).area() == 0
+
+
+@SYSTEMS
+def test_points_overlays(system: types.ModuleType) -> None:
+    """The overlays of points."""
+    polygon = system.Polygon(SQUARE)
+    points = system.MultiPoint([(5, 5), (5, 5), (50, 5)])
+    inside, outside = system.Point(5, 5), system.Point(50, 5)
+    assert list(points & polygon) == [inside]
+    assert list(polygon & points) == [inside]
+    assert list(points - polygon) == [outside]
+    assert list(points | inside) == [inside, outside]
+    assert list(points ^ inside) == [outside]
+    assert polygon - points == system.MultiPolygon([polygon])
+
+
+@SYSTEMS
+def test_overlay_errors(system: types.ModuleType) -> None:
+    """The operations without a meaningful result raise a clear error."""
+    polygon = system.Polygon(SQUARE)
+    point = system.Point(5, 5)
+    with pytest.raises(TypeError, match="would mix points, lines or areas"):
+        polygon.union(point)
+    with pytest.raises(TypeError, match="would mix"):
+        polygon.symmetric_difference(system.Segment((0, 0), (1, 1)))
+    with pytest.raises(TypeError, match="unsupported operand"):
+        polygon & 1
+    with pytest.raises(TypeError, match=r"expected a .* geometry, got int"):
+        polygon.intersects(1)
+    with pytest.raises(TypeError, match=r"expected a .* geometry, got"):
+        polygon.contains(None)
+
+
+def test_mixed_systems() -> None:
+    """The geometries of different systems cannot be combined."""
+    a, b = geographic.Polygon(SQUARE), cartesian.Point(1, 1)
+    with pytest.raises(
+        TypeError, match="expected a geographic geometry, got cartesian Point"
+    ):
+        a.contains(b)  # type: ignore[arg-type]
+    with pytest.raises(TypeError, match="unsupported operand"):
+        a & b  # type: ignore[operator]
+    assert a.contains(b.to_geographic())
+    assert a.to_cartesian().contains(b)
+    assert not hasattr(a, "buffer")
+    assert not hasattr(a, "centroid")
+    assert not hasattr(a, "to_geographic")
+
+
+@SYSTEMS
+def test_empty(system: types.ModuleType) -> None:
+    """The empty geometries are handled."""
+    polygon = system.Polygon(SQUARE)
+    empty = system.Polygon()
+    assert empty.is_empty()
+    assert empty.area() == 0
+    assert len(empty & polygon) == 0
+    assert (empty | polygon) == system.MultiPolygon([polygon])
+    assert all(math.isnan(item) for item in empty.bounds())
+
+
+@SYSTEMS
+@pytest.mark.parametrize(
+    "pair", list(itertools.product(("LineString", *NAMES[6:]), NAMES))
+)
+def test_compare_with_empty(
+    system: types.ModuleType, pair: tuple[str, str]
+) -> None:
+    """An empty geometry has nothing in common with the others."""
+    empty, geom = getattr(system, pair[0])(), sample(system)[pair[1]]
+    for a, b in ((empty, geom), (geom, empty)):
+        assert a.disjoint(b)
+        assert not any(
+            getattr(a, name)(b) for name in PREDICATES if name != "disjoint"
+        )
+        assert math.isnan(a.distance(b))
+    matrix = empty.relation(geom)
+    assert matrix.startswith("FFFFFF")
+    assert geom.relation(empty) == "".join(matrix[i::3] for i in range(3))
+    assert empty.relate(geom, "FF*FF****")
+    assert not empty.relate(geom, "T********")
+    assert empty.equals(system.Polygon())
+
+
+def test_buffer() -> None:
+    """Buffer of the Cartesian geometries."""
+    point = cartesian.Point(0, 0)
+    assert point.buffer(1).area() == pytest.approx(math.pi, rel=1e-2)
+    square = cartesian.algorithms.PointSquare()
+    assert point.buffer(1, point=square).area() == pytest.approx(4)
+    assert cartesian.Box((0, 0), (2, 2)).buffer(-0.5).area() == pytest.approx(
+        1
+    )
+    segment = cartesian.Segment((0, 0), (1, 0))
+    flat = cartesian.algorithms.EndFlat()
+    assert segment.buffer(1, end=flat).area() == pytest.approx(2)
+
+
+def test_cartesian_centroid() -> None:
+    """Centroid of the Cartesian geometries."""
+    assert cartesian.Polygon(SQUARE).centroid() == cartesian.Point(5, 5)
+    assert cartesian.Box((0, 0), (2, 4)).centroid() == cartesian.Point(1, 2)
+
+
+def test_geographic_centroid() -> None:
+    """The method of the C++ class is kept."""
+    assert geographic.Box((0, 0), (2, 4)).centroid() == geographic.Point(1, 2)
+    assert geographic.Segment((0, 0), (4, 0)).centroid() == geographic.Point(
+        2, 0
+    )
+
+
+def test_geodesic_options() -> None:
+    """The spheroid and the strategy are given to the functions."""
+    algorithms = geographic.algorithms
+    sphere = geographic.Spheroid(6_371_000.0, 0.0)
+    line = geographic.LineString([(0, 0), (0, 90)])
+    assert line.length(spheroid=sphere) == pytest.approx(
+        math.pi / 2 * 6_371_000.0
+    )
+    basin = geographic.Polygon(SQUARE)
+    track = geographic.LineString([(-5, 1), (15, 9)])
+    assert (
+        track.intersection(basin, strategy=algorithms.VINCENTY)
+        .simplify(1000)
+        .length(spheroid=sphere, strategy=algorithms.VINCENTY)
+    ) == pytest.approx(1.2e6, rel=0.05)
+
+
+def test_geographic_box_follows_the_parallels() -> None:
+    """The edges of a box are not the geodesics joining its corners."""
+    box = geographic.Box((0, 40), (60, 60))
+    polygon = geographic.Polygon([(0, 40), (0, 60), (60, 60), (60, 40)])
+    # Between the parallel 60 and the geodesic
+    point = geographic.MultiPoint([(30, 61)])
+    assert not box.covers(point)
+    assert polygon.covers(point)
+    converted = box | box
+    assert converted.area() == pytest.approx(box.area(), rel=1e-4)
+
+
+@pytest.mark.parametrize(
+    "corners",
+    [
+        ((-60, 70), (120, 90)),
+        ((0, -90), (90, -50)),
+        ((0, -90), (300, -60)),
+        ((-10, -90), (10, 90)),
+    ],
+)
+def test_box_at_the_pole(corners: tuple[Any, Any]) -> None:
+    """A box ending at a pole is converted to a valid polygon."""
+    box = geographic.Box(*corners)
+    result = box | box
+    assert result.is_valid()
+    assert result.area() == pytest.approx(box.area(), rel=1e-3)
+
+
+def test_global_box() -> None:
+    """A box around the Earth has no equivalent polygon."""
+    box = geographic.Box((-180, -90), (180, 90))
+    assert box.contains(geographic.Point(3, 3))
+    with pytest.raises(ValueError, match="split it along a meridian"):
+        box.intersection(geographic.Polygon(SQUARE))
+
+
+def test_antimeridian() -> None:
+    """The geometries crossing the antimeridian."""
+    polygon = geographic.Polygon(
+        [(170, -10), (-170, -10), (-170, 10), (170, 10)]
+    )
+    assert polygon.contains(geographic.Point(180, 0))
+    assert not polygon.contains(geographic.Point(0, 0))
+    bounds = polygon.bounds()
+    assert (bounds[0], bounds[2]) == (170, 190)
+
+
+def test_polygon_around_the_pole() -> None:
+    """A polygon surrounding a pole holds this pole, however it is drawn."""
+    points = [(lon, 70) for lon in range(0, 360, 30)]
+    for ring in (points, points[::-1]):
+        polygon = geographic.Polygon(ring)
+        assert polygon.is_valid()
+        assert polygon.contains(geographic.Point(20, 89))
+        assert not polygon.contains(geographic.Point(0, 0))
+
+
+@SYSTEMS
+def test_predicates_of_unoriented_ring(system: types.ModuleType) -> None:
+    """The orientation of a ring does not change the predicates."""
+    inside, outside = system.Point(5, 5), system.Point(50, 5)
+    for points in (SQUARE, SQUARE[::-1]):
+        ring = system.Ring(points)
+        assert ring.contains(inside)
+        assert not ring.contains(outside)
+        assert ring.area() == pytest.approx(system.Polygon(SQUARE).area())
+
+
+def test_geo_interface() -> None:
+    """The geometries can be read by shapely."""
+    shapely = pytest.importorskip("shapely")
+    rng = np.random.default_rng(1)
+    for name, geom in sample(cartesian).items():
+        shape = shapely.geometry.shape(geom)
+        assert shape.area == pytest.approx(geom.area())
+        assert shape.bounds == geom.bounds()
+        for xy in rng.uniform(-5, 20, (20, 2)):
+            expected = shape.distance(shapely.Point(xy))
+            distance = geom.distance(cartesian.Point(*xy))
+            assert distance == pytest.approx(expected), name

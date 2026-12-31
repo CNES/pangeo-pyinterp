@@ -12,7 +12,6 @@
 
 #include <Eigen/Core>
 #include <boost/geometry.hpp>
-#include <format>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -20,6 +19,8 @@
 #include "pyinterp/geometry/geographic/multi_point.hpp"
 #include "pyinterp/geometry/geographic/point.hpp"
 #include "pyinterp/pybind/geometry/container_view.hpp"
+#include "pyinterp/pybind/geometry/coordinates_sequence.hpp"
+#include "pyinterp/pybind/geometry/wkt_writer.hpp"
 #include "pyinterp/pybind/ndarray_serialization.hpp"
 
 namespace nb = nanobind;
@@ -107,6 +108,15 @@ auto init_multipoint(nb::module_& m) -> void {
           },
           "lons"_a, "lats"_a, kMultiPointInitFromLonsLatsDoc)
 
+      .def(
+          "__init__",
+          [](MultiPoint* self, const nb::iterable& points) -> void {
+            new (self) MultiPoint(
+                geometry::pybind::from_coordinates<MultiPoint, Point>(points));
+          },
+          "points"_a,
+          "Construct a collection from points or pairs of coordinates.")
+
       // Container-like operations
       .def("__len__", &MultiPoint::size, "Number of points.")
 
@@ -179,19 +189,20 @@ auto init_multipoint(nb::module_& m) -> void {
           [](const MultiPoint& a, const MultiPoint& b) -> bool {
             return boost::geometry::equals(a, b);
           },
-          "other"_a, "Check if two multipoints are equal.")
+          "other"_a, nb::is_operator(), "Check if two multipoints are equal.")
       .def(
           "__ne__",
           [](const MultiPoint& a, const MultiPoint& b) -> bool {
             return !boost::geometry::equals(a, b);
           },
-          "other"_a, "Check if two multipoints are not equal.")
+          "other"_a, nb::is_operator(),
+          "Check if two multipoints are not equal.")
 
       // Repr/str
       .def(
           "__repr__",
           [](const MultiPoint& self) -> std::string {
-            return std::format("MultiPoint({} points)", self.size());
+            return geometry::pybind::wkt_repr(self);
           },
           "Return the official string representation of the multipoint.")
       .def(
@@ -229,6 +240,9 @@ auto init_multipoint(nb::module_& m) -> void {
             }
           },
           "state"_a, "Restore the multipoint from the serialized state.");
+
+  // Compared by value and mutable: not hashable.
+  m.attr("MultiPoint").attr("__hash__") = nb::none();
 
   // Bind view class
   bind_container_view<PointsView, Point>(m, "_PointsView", "point");

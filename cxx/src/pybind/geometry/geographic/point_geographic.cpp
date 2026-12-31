@@ -69,14 +69,14 @@ auto init_point(nb::module_& m) -> void {
           [](const Point& self, const Point& other) -> bool {
             return boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two points are equal.")
+          "other"_a, nb::is_operator(), "Check if two points are equal.")
 
       .def(
           "__ne__",
           [](const Point& self, const Point& other) -> bool {
             return !boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two points are not equal.")
+          "other"_a, nb::is_operator(), "Check if two points are not equal.")
 
       // String representation
       .def(

@@ -12,13 +12,14 @@
 
 #include <Eigen/Core>
 #include <boost/geometry.hpp>
-#include <format>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
 
 #include "pyinterp/geometry/geographic/linestring.hpp"
 #include "pyinterp/geometry/geographic/point.hpp"
+#include "pyinterp/pybind/geometry/coordinates_sequence.hpp"
+#include "pyinterp/pybind/geometry/wkt_writer.hpp"
 #include "pyinterp/pybind/ndarray_serialization.hpp"
 
 namespace nb = nanobind;
@@ -73,6 +74,15 @@ auto init_linestring(nb::module_& m) -> void {
             new (self) LineString(lon, lat);
           },
           "lon"_a, "lat"_a, kLineStringInitDoc)
+
+      .def(
+          "__init__",
+          [](LineString* self, const nb::iterable& points) -> void {
+            new (self) LineString(
+                geometry::pybind::from_coordinates<LineString, Point>(points));
+          },
+          "points"_a,
+          "Construct a linestring from points or pairs of coordinates.")
 
       // Container operations
       .def("__len__", &LineString::size,
@@ -138,20 +148,21 @@ auto init_linestring(nb::module_& m) -> void {
           [](const LineString& self, const LineString& other) -> bool {
             return boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two linestrings are equal.")
+          "other"_a, nb::is_operator(), "Check if two linestrings are equal.")
 
       .def(
           "__ne__",
           [](const LineString& self, const LineString& other) -> bool {
             return !boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two linestrings are not equal.")
+          "other"_a, nb::is_operator(),
+          "Check if two linestrings are not equal.")
 
       // String representation
       .def(
           "__repr__",
           [](const LineString& self) -> std::string {
-            return std::format("LineString({} points)", self.size());
+            return geometry::pybind::wkt_repr(self);
           },
           "Return a string representation of the linestring.")
 
@@ -202,6 +213,9 @@ auto init_linestring(nb::module_& m) -> void {
             }
           },
           "state"_a, "Restore the linestring from the serialized state.");
+
+  // Compared by value and mutable: not hashable.
+  m.attr("LineString").attr("__hash__") = nb::none();
 }
 
 }  // namespace pyinterp::geometry::geographic::pybind

@@ -241,7 +241,7 @@ auto init_spheroid(nanobind::module_ &m) -> void {
              const geometry::geographic::Spheroid &other) -> bool {
             return self == other;
           },
-          nb::arg("other"),
+          nb::arg("other"), nb::is_operator(),
           "Override the default behavior of the ``==`` operator.",
           nb::call_guard<nb::gil_scoped_release>())
 
@@ -251,7 +251,7 @@ auto init_spheroid(nanobind::module_ &m) -> void {
              const geometry::geographic::Spheroid &other) -> bool {
             return self != other;
           },
-          nb::arg("other"),
+          nb::arg("other"), nb::is_operator(),
           "Override the default behavior of the ``!=`` operator.",
           nb::call_guard<nb::gil_scoped_release>())
 

@@ -89,5 +89,5 @@ def test_multipoint_repr_str() -> None:
     mp = MultiPoint([make_point(0.0, 0.0)])
     mp_repr = repr(mp)
     mp_str = str(mp)
-    assert "MultiPoint(" in mp_repr
+    assert mp_repr == "<MULTIPOINT((0 0))>"
     assert "MultiPoint[n=" in mp_str

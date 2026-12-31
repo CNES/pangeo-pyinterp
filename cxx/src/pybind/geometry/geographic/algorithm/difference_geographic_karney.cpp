@@ -12,5 +12,8 @@ namespace pyinterp::geometry::geographic::pybind {
 template struct OverlayInstances<Overlay::kDifference, Polygon,
                                  StrategyMethod::kKarney,
                                  DIFFERENCE_POLYGON_PAIRS(geographic)>;
+template struct OverlayInstances<Overlay::kDifference, LineString,
+                                 StrategyMethod::kKarney,
+                                 DIFFERENCE_LINESTRING_PAIRS(geographic)>;
 
 }  // namespace pyinterp::geometry::geographic::pybind

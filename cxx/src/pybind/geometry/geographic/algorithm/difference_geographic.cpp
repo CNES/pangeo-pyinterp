@@ -25,7 +25,9 @@ Args:
     strategy: Calculation strategy.
 
 Returns:
-    A list of Polygon objects representing the difference.
+    A list of geometries representing the difference: LineString objects if the
+    first geometry is a linestring or a collection of linestrings, Polygon
+    objects otherwise.
 )doc";
 
 auto init_difference(nb::module_& m) -> void {
@@ -36,6 +38,18 @@ auto init_difference(nb::module_& m) -> void {
     return overlay<Overlay::kDifference, Polygon>(geometry1, geometry2,
                                                   spheroid, strategy);
   };
+  auto linestring_difference_impl = [](const auto& geometry1,
+                                       const auto& geometry2,
+                                       const std::optional<Spheroid>& spheroid,
+                                       StrategyMethod strategy) -> auto {
+    nb::gil_scoped_release release;
+    return overlay<Overlay::kDifference, LineString>(geometry1, geometry2,
+                                                     spheroid, strategy);
+  };
+  geometry::pybind::define_binary_predicate_with_strategy<
+      decltype(linestring_difference_impl), Spheroid, StrategyMethod,
+      DIFFERENCE_LINESTRING_PAIRS(geographic)>(
+      m, "difference", kDifferenceDoc, std::move(linestring_difference_impl));
   geometry::pybind::define_binary_predicate_with_strategy<
       decltype(difference_impl), Spheroid, StrategyMethod,
       DIFFERENCE_POLYGON_PAIRS(geographic)>(m, "difference", kDifferenceDoc,

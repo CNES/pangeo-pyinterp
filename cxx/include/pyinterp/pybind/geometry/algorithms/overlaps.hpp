@@ -28,15 +28,7 @@ Returns:
 
 /// @brief Macro to create geometry pairs for the overlaps predicate
 /// overlaps requires same-dimension geometries
-#define OVERLAPS_PAIRS(NS)                                 \
-  std::pair<NS::LineString, NS::LineString>,               \
-      std::pair<NS::LineString, NS::MultiLineString>,      \
-      std::pair<NS::Polygon, NS::Polygon>,                 \
-      std::pair<NS::Polygon, NS::MultiPolygon>,            \
-      std::pair<NS::MultiLineString, NS::LineString>,      \
-      std::pair<NS::MultiLineString, NS::MultiLineString>, \
-      std::pair<NS::MultiPolygon, NS::Polygon>,            \
-      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+#define OVERLAPS_PAIRS(NS) SIMPLE_FEATURE_PAIRS(NS)
 
 /// @brief Initialize the overlaps algorithm in the given module
 /// @tparam NS Namespace of the geometries (cartesian or geographic)

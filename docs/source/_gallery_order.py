@@ -37,6 +37,7 @@ EXAMPLES = [
     # geo
     "ex_geodetic.py",
     "ex_geometry_primitives.py",
+    "ex_geometry_fluent.py",
     "ex_geometry_spatial_predicates.py",
     "ex_geometry_operations.py",
     "ex_geometry_advanced.py",

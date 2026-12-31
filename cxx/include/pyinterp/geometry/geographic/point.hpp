@@ -5,6 +5,7 @@
 #pragma once
 
 #include <boost/geometry.hpp>
+#include <cmath>
 
 #include "pyinterp/geometry/point.hpp"
 
@@ -108,10 +109,23 @@ struct access<pyinterp::geometry::geographic::Point, I> {
 
 }  // namespace boost::geometry::traits
 
+/// Equal points have the same hash: the longitudes are compared modulo 360
+/// degrees, those of the poles are ignored, and the coordinates are rounded to
+/// absorb the rounding errors tolerated by the comparison.
 template <>
 struct std::hash<pyinterp::geometry::geographic::Point> {
   auto operator()(const pyinterp::geometry::geographic::Point& point)
       const noexcept -> std::size_t {
-    return pyinterp::geometry::hash(point);
+    constexpr double kScale = 1e9;
+    // Adding zero turns -0.0 into 0.0
+    const auto lat = std::round(point.lat() * kScale) / kScale + 0.0;
+    auto lon = std::round(std::remainder(point.lon(), 360.0) * kScale) / kScale;
+    if (std::abs(lat) == 90.0) {
+      lon = 0.0;
+    } else if (lon == -180.0) {
+      lon = 180.0;
+    }
+    return pyinterp::geometry::hash(
+        pyinterp::geometry::geographic::Point{lon + 0.0, lat});
   }
 };

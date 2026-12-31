@@ -92,14 +92,14 @@ auto init_box(nb::module_& m) -> void {
           [](const Box& self, const Box& other) -> bool {
             return boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two boxes are equal.")
+          "other"_a, nb::is_operator(), "Check if two boxes are equal.")
 
       .def(
           "__ne__",
           [](const Box& self, const Box& other) -> bool {
             return !boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two boxes are not equal.")
+          "other"_a, nb::is_operator(), "Check if two boxes are not equal.")
 
       // String representation
       .def(

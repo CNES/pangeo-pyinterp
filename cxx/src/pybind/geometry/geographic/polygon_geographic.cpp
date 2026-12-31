@@ -3,6 +3,7 @@
 // All rights reserved. Use of this source code is governed by a
 // BSD-style license that can be found in the LICENSE file.
 
+#include <nanobind/eigen/dense.h>
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/optional.h>
 #include <nanobind/stl/string.h>
@@ -11,15 +12,18 @@
 
 #include <Eigen/Core>
 #include <boost/geometry.hpp>
-#include <format>
 #include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 #include "pyinterp/geometry/geographic/polygon.hpp"
 #include "pyinterp/geometry/geographic/ring.hpp"
 #include "pyinterp/pybind/geometry/container_view.hpp"
+#include "pyinterp/pybind/geometry/coordinates_sequence.hpp"
+#include "pyinterp/pybind/geometry/wkt_writer.hpp"
 #include "pyinterp/pybind/ndarray_serialization.hpp"
 
 namespace nb = nanobind;
@@ -37,8 +41,12 @@ constexpr auto kPolygonClassDoc = R"doc(
 A polygon in geographic coordinates.
 
 A Polygon is defined by an exterior ring and zero or more interior rings
-(holes). The exterior ring is indexed at position 0; interior rings start at
-index 1.
+(holes).
+
+The rings given to the polygon are corrected: they are closed, the exterior
+ring is stored clockwise and the holes counter-clockwise. The rings can
+therefore be given in any order. The vertices modified afterwards, through
+``outer`` or ``inners``, are not checked: call ``algorithms.correct`` if needed.
 
 Examples:
   >>> import numpy as np
@@ -46,8 +54,11 @@ Examples:
   >>> outer = Ring(np.array([0.0, 10.0, 10.0, 0.0, 0.0]),
   ...              np.array([0.0, 0.0, 10.0, 10.0, 0.0]))
   >>> poly = Polygon(outer)
-  >>> len(poly)
-  1
+  >>> len(poly.outer), len(poly.inners)
+  (5, 0)
+  >>> poly = Polygon([(0, 0), (10, 0), (10, 10), (0, 10)])
+  >>> len(poly.outer)
+  5
 )doc";
 
 constexpr auto kPolygonInitDoc = R"doc(
@@ -57,6 +68,37 @@ Args:
     exterior: Exterior ring defining the polygon boundary.
     interiors: Optional sequence of interior rings (holes).
 )doc";
+
+constexpr auto kPolygonInitFromArraysDoc = R"doc(
+Construct a polygon without holes from the coordinates of its exterior ring.
+
+Args:
+    lon: Array of longitude values in degrees.
+    lat: Array of latitude values in degrees (must have same size as lon).
+)doc";
+
+constexpr auto kPolygonInitFromCoordinatesDoc = R"doc(
+Construct a polygon from points or pairs of coordinates.
+
+Args:
+    exterior: Points, or pairs of coordinates, of the exterior ring.
+    interiors: Optional sequence of the points, or pairs of coordinates, of the
+        interior rings (holes).
+)doc";
+
+/// @brief Build a polygon whose rings are closed and correctly oriented
+///
+/// The overlay operations silently return wrong results if they are not.
+///
+/// @param[in] exterior Exterior ring
+/// @param[in] interiors Interior rings
+/// @return The corrected polygon
+[[nodiscard]] static auto make_polygon(Ring exterior,
+                                       std::vector<Ring> interiors) -> Polygon {
+  auto result = Polygon(std::move(exterior), std::move(interiors));
+  boost::geometry::correct(result);
+  return result;
+}
 
 // Traits for InnerRingsView
 struct InnerRingsTraits {
@@ -95,24 +137,59 @@ auto init_polygon(nb::module_& m) -> void {
           "__init__",
           [](Polygon* self, std::optional<Ring> exterior,
              std::optional<std::vector<Ring>>& interiors) -> void {
-            auto exteriog_ring = Ring{};
+            auto exterior_ring = Ring{};
             auto interior_rings = std::vector<Ring>{};
             if (exterior) {
-              exteriog_ring = std::move(*exterior);
+              exterior_ring = std::move(*exterior);
             }
             if (interiors) {
               interior_rings = std::move(*interiors);
             }
-            new (self)
-                Polygon(std::move(exteriog_ring), std::move(interior_rings));
+            new (self) Polygon(make_polygon(std::move(exterior_ring),
+                                            std::move(interior_rings)));
           },
           "exterior"_a = std::nullopt, "interiors"_a = std::nullopt,
           kPolygonInitDoc)
 
+      .def(
+          "__init__",
+          [](Polygon* self, const Eigen::Ref<const Eigen::VectorXd>& lon,
+             const Eigen::Ref<const Eigen::VectorXd>& lat) -> void {
+            if (lon.size() != lat.size()) {
+              throw std::invalid_argument(
+                  "lon and lat arrays must have the same size");
+            }
+            new (self) Polygon(make_polygon(Ring(lon, lat), {}));
+          },
+          "lon"_a, "lat"_a, kPolygonInitFromArraysDoc)
+
+      .def(
+          "__init__",
+          [](Polygon* self, const nb::iterable& exterior,
+             const std::optional<std::vector<nb::iterable>>& interiors)
+              -> void {
+            using geometry::pybind::from_coordinates;
+            auto interior_rings = std::vector<Ring>{};
+            if (interiors) {
+              interior_rings.reserve(interiors->size());
+              for (const auto& item : *interiors) {
+                interior_rings.push_back(from_coordinates<Ring, Point>(item));
+              }
+            }
+            new (self)
+                Polygon(make_polygon(from_coordinates<Ring, Point>(exterior),
+                                     std::move(interior_rings)));
+          },
+          "exterior"_a, "interiors"_a = std::nullopt,
+          kPolygonInitFromCoordinatesDoc)
+
       // Accessors
       .def_prop_rw(
           "outer", [](Polygon& self) -> Ring& { return self.outer(); },
-          [](Polygon& self, const Ring& ring) -> void { self.outer() = ring; },
+          [](Polygon& self, const Ring& ring) -> void {
+            self.outer() = ring;
+            boost::geometry::correct(self);
+          },
           nb::rv_policy::reference_internal, "Exterior ring of the polygon.")
 
       .def_prop_rw(
@@ -129,6 +206,7 @@ auto init_polygon(nb::module_& m) -> void {
               new_inners.push_back(nb::cast<Ring>(ring));
             }
             self.inners() = std::move(new_inners);
+            boost::geometry::correct(self);
           },
           nb::keep_alive<0, 1>(), nb::rv_policy::reference_internal,
           "View over interior rings bound to polygon lifetime.")
@@ -137,6 +215,7 @@ auto init_polygon(nb::module_& m) -> void {
           "append",
           [](Polygon& self, Ring ring) -> void {
             self.inners().push_back(std::move(ring));
+            boost::geometry::correct(self);
           },
           "ring"_a, "Append an interior ring (hole).")
 
@@ -154,22 +233,20 @@ auto init_polygon(nb::module_& m) -> void {
           [](const Polygon& self, const Polygon& other) -> bool {
             return boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two polygons are equal.")
+          "other"_a, nb::is_operator(), "Check if two polygons are equal.")
 
       .def(
           "__ne__",
           [](const Polygon& self, const Polygon& other) -> bool {
             return !boost::geometry::equals(self, other);
           },
-          "other"_a, "Check if two polygons are not equal.")
+          "other"_a, nb::is_operator(), "Check if two polygons are not equal.")
 
       // String representation
       .def(
           "__repr__",
           [](const Polygon& self) -> std::string {
-            const auto count =
-                self.outer().empty() ? 0 : 1 + self.inners().size();
-            return std::format("Polygon({} rings)", count);
+            return geometry::pybind::wkt_repr(self);
           },
           "Return the official string representation of the polygon.")
 
@@ -210,6 +287,9 @@ auto init_polygon(nb::module_& m) -> void {
             }
           },
           "state"_a, "Restore the polygon from the serialized state.");
+
+  // Compared by value and mutable: not hashable.
+  m.attr("Polygon").attr("__hash__") = nb::none();
 
   // Bind the view class
   bind_container_view<InnerRingsView, Ring>(m, "_InnerRingsView",

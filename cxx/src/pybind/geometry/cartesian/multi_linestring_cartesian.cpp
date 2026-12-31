@@ -11,7 +11,6 @@
 
 #include <Eigen/Core>
 #include <boost/geometry.hpp>
-#include <format>
 #include <sstream>
 #include <stdexcept>
 #include <utility>
@@ -19,6 +18,7 @@
 #include "pyinterp/geometry/cartesian/linestring.hpp"
 #include "pyinterp/geometry/cartesian/multi_linestring.hpp"
 #include "pyinterp/pybind/geometry/container_view.hpp"
+#include "pyinterp/pybind/geometry/wkt_writer.hpp"
 #include "pyinterp/pybind/ndarray_serialization.hpp"
 
 namespace nb = nanobind;
@@ -161,19 +161,21 @@ auto init_multilinestring(nb::module_& m) -> void {
           "__eq__",
           [](const MultiLineString& self, const MultiLineString& other)
               -> bool { return boost::geometry::equals(self, other); },
-          "other"_a, "Check if two multilinestrings are equal.")
+          "other"_a, nb::is_operator(),
+          "Check if two multilinestrings are equal.")
 
       .def(
           "__ne__",
           [](const MultiLineString& self, const MultiLineString& other)
               -> bool { return !boost::geometry::equals(self, other); },
-          "other"_a, "Check if two multilinestrings are not equal.")
+          "other"_a, nb::is_operator(),
+          "Check if two multilinestrings are not equal.")
 
       // String representation
       .def(
           "__repr__",
           [](const MultiLineString& self) -> std::string {
-            return std::format("MultiLineString({} linestrings)", self.size());
+            return geometry::pybind::wkt_repr(self);
           },
           "Return the official string representation of the MultiLineString.")
 
@@ -213,6 +215,9 @@ auto init_multilinestring(nb::module_& m) -> void {
             }
           },
           "state"_a, "Restore the state of the MultiLineString from pickling.");
+
+  // Compared by value and mutable: not hashable.
+  m.attr("MultiLineString").attr("__hash__") = nb::none();
 
   // Bind the LinesView helper
   bind_container_view<LinesView, LineString>(

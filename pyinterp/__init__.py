@@ -33,7 +33,15 @@ except ImportError:
 
     del PackageNotFoundError, _distribution_version
 
-from . import _xarray_hook, core, fill, geohash, reduced_gaussian, regrid
+from . import (
+    _geometry_methods,
+    _xarray_hook,
+    core,
+    fill,
+    geohash,
+    reduced_gaussian,
+    regrid,
+)
 
 
 #: Version the compiled extension was built with. It should match
@@ -99,6 +107,12 @@ core.Grid1D = Grid1D  # type: ignore[assignment,misc]
 core.Grid2D = Grid2D  # type: ignore[assignment,misc]
 core.Grid3D = Grid3D  # type: ignore[assignment,misc]
 core.Grid4D = Grid4D  # type: ignore[assignment,misc]
+
+# Add the fluent methods to the geometric objects of the C++ extension.
+_geometry_methods.install()
+
+# Give access to pyinterp.geometry without importing it explicitly.
+geometry = core.geometry
 
 # Set up geometry module with flexible import patterns.
 #

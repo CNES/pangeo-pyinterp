@@ -188,6 +188,10 @@ auto init_reverse(nanobind::module_& m) -> void;
 /// @param[in,out] m Python module
 auto init_simplify(nanobind::module_& m) -> void;
 
+/// @brief Initialize symmetric_difference algorithm binding
+/// @param[in,out] m Python module
+auto init_symmetric_difference(nanobind::module_& m) -> void;
+
 /// @brief Initialize touches algorithm binding
 /// @param[in,out] m Python module
 auto init_touches(nanobind::module_& m) -> void;
@@ -268,6 +272,7 @@ inline void init_algorithms(nanobind::module_& m) {
   init_relation(m);
   init_reverse(m);
   init_simplify(m);
+  init_symmetric_difference(m);
   init_touches(m);
   init_union(m);
   init_unique(m);

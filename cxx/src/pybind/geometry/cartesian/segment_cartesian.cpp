@@ -136,13 +136,13 @@ auto init_segment(nb::module_& m) -> void {
           [](const Segment& s1, const Segment& s2) -> bool {
             return boost::geometry::equals(s1, s2);
           },
-          "other"_a, "Check if two segments are equal.")
+          "other"_a, nb::is_operator(), "Check if two segments are equal.")
       .def(
           "__ne__",
           [](const Segment& s1, const Segment& s2) -> bool {
             return !boost::geometry::equals(s1, s2);
           },
-          "other"_a, "Check if two segments are not equal.")
+          "other"_a, nb::is_operator(), "Check if two segments are not equal.")
       // String representation
       .def(
           "__repr__",
@@ -192,6 +192,9 @@ auto init_segment(nb::module_& m) -> void {
             }
           },
           "state"_a, "Restore the state of the segment from pickling.");
+
+  // Compared by value and mutable: not hashable.
+  m.attr("Segment").attr("__hash__") = nb::none();
 }
 
 }  // namespace pyinterp::geometry::cartesian::pybind

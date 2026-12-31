@@ -19,6 +19,58 @@ library and organized into two namespaces based on the coordinate system:
    ``distance``), but their internal implementation differs to suit the
    coordinate system.
 
+Fluent Methods
+--------------
+Most algorithms are also methods of the geometries, named after them, so that
+calls can be chained:
+
+.. code-block:: python
+
+    from pyinterp.geometry.geographic import LineString, Point, Polygon
+
+    basin = Polygon([(0, 40), (10, 40), (10, 45), (0, 45)])
+    track = LineString([(-5, 38), (5, 43), (15, 48)])
+
+    basin.contains(Point(5, 42))
+    track.intersection(basin).simplify(1000).length()
+
+The methods and the functions of ``algorithms`` differ on a few points:
+
+* the methods accept every pair of geometries: segments are handled as
+  linestrings, rings and boxes as polygons when no specific algorithm exists;
+* ``intersection``, ``union``, ``difference`` and ``symmetric_difference``,
+  also written ``&``, ``|``, ``-`` and ``^``, return a ``MultiPoint``, a
+  ``MultiLineString`` or a ``MultiPolygon`` instead of a list. The intersection
+  of two lines only holds points. The union of a line and a polygon, which no
+  geometry can hold, raises a ``TypeError``;
+* the methods never modify the object: ``reversed``, ``corrected`` and
+  ``without_duplicates`` return a copy, where ``algorithms.reverse``,
+  ``algorithms.correct`` and ``algorithms.unique`` modify their argument;
+* the orientation of the rings does not matter.
+
+``contains`` and ``covers`` are the converse of ``within`` and ``covered_by``.
+Geographic calculations accept the ``spheroid`` and ``strategy`` arguments.
+``to_cartesian`` and ``to_geographic`` convert between the two systems without
+changing the coordinates, and ``buffer`` exists in Cartesian coordinates only.
+Other libraries, such as shapely, read the geometries through
+``__geo_interface__``.
+
+.. note::
+   The edges of a geographic ``Box`` follow the parallels, those of a
+   ``Polygon`` follow the geodesics.
+
+Display
+-------
+The notebooks draw the geometries, in red if they are not valid. The ``plot``
+method of the geometries, and the function below for several geometries, draw
+them with matplotlib (``pip install pyinterp[plot]``), on ordinary axes or on
+the maps of cartopy.
+
+.. autosummary::
+   :toctree: _generated/
+
+   plot
+
 Geographic System
 -----------------
 Geographic (spherical/ellipsoidal) geometry.
@@ -104,6 +156,7 @@ Spatial operations and predicates.
    algorithms.relation
    algorithms.reverse
    algorithms.simplify
+   algorithms.symmetric_difference
    algorithms.to_geojson
    algorithms.to_wkt
    algorithms.touches
@@ -211,6 +264,7 @@ Spatial operations and predicates in Euclidean space.
    algorithms.relation
    algorithms.reverse
    algorithms.simplify
+   algorithms.symmetric_difference
    algorithms.to_geojson
    algorithms.to_wkt
    algorithms.touches

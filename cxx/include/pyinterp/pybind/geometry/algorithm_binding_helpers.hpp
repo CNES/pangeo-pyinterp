@@ -7,6 +7,7 @@
 #include <nanobind/nanobind.h>
 #include <nanobind/stl/optional.h>
 
+#include <boost/geometry.hpp>
 #include <cstdint>
 
 // IWYU pragma: begin_keep
@@ -157,43 +158,68 @@ inline auto define_binary_predicate_with_strategy(nb::module_& m,
   NS::Point, NS::Segment, NS::Box, NS::LineString, NS::Ring, NS::Polygon, \
       NS::MultiPoint, NS::MultiLineString, NS::MultiPolygon
 
+/// @brief Tell whether a geometry has more dimensions than another one, and
+/// thus cannot be inside it (Boost.Geometry does not compile these cases)
+/// @tparam Geometry1 Geometry that would be inside the other one
+/// @tparam Geometry2 Container
+template <typename Geometry1, typename Geometry2>
+inline constexpr bool kExceedsDimension =
+    boost::geometry::topological_dimension<Geometry1>::value >
+    boost::geometry::topological_dimension<Geometry2>::value;
+
+/// @brief Macro to create all the pairs of points, linestrings, polygons and
+/// collections of them
+/// @param NS Namespace containing the geometry types
+#define SIMPLE_FEATURE_PAIRS(NS)                                               \
+  std::pair<NS::Point, NS::Point>, std::pair<NS::Point, NS::LineString>,       \
+      std::pair<NS::Point, NS::Polygon>, std::pair<NS::Point, NS::MultiPoint>, \
+      std::pair<NS::Point, NS::MultiLineString>,                               \
+      std::pair<NS::Point, NS::MultiPolygon>,                                  \
+      std::pair<NS::LineString, NS::Point>,                                    \
+      std::pair<NS::LineString, NS::LineString>,                               \
+      std::pair<NS::LineString, NS::Polygon>,                                  \
+      std::pair<NS::LineString, NS::MultiPoint>,                               \
+      std::pair<NS::LineString, NS::MultiLineString>,                          \
+      std::pair<NS::LineString, NS::MultiPolygon>,                             \
+      std::pair<NS::Polygon, NS::Point>,                                       \
+      std::pair<NS::Polygon, NS::LineString>,                                  \
+      std::pair<NS::Polygon, NS::Polygon>,                                     \
+      std::pair<NS::Polygon, NS::MultiPoint>,                                  \
+      std::pair<NS::Polygon, NS::MultiLineString>,                             \
+      std::pair<NS::Polygon, NS::MultiPolygon>,                                \
+      std::pair<NS::MultiPoint, NS::Point>,                                    \
+      std::pair<NS::MultiPoint, NS::LineString>,                               \
+      std::pair<NS::MultiPoint, NS::Polygon>,                                  \
+      std::pair<NS::MultiPoint, NS::MultiPoint>,                               \
+      std::pair<NS::MultiPoint, NS::MultiLineString>,                          \
+      std::pair<NS::MultiPoint, NS::MultiPolygon>,                             \
+      std::pair<NS::MultiLineString, NS::Point>,                               \
+      std::pair<NS::MultiLineString, NS::LineString>,                          \
+      std::pair<NS::MultiLineString, NS::Polygon>,                             \
+      std::pair<NS::MultiLineString, NS::MultiPoint>,                          \
+      std::pair<NS::MultiLineString, NS::MultiLineString>,                     \
+      std::pair<NS::MultiLineString, NS::MultiPolygon>,                        \
+      std::pair<NS::MultiPolygon, NS::Point>,                                  \
+      std::pair<NS::MultiPolygon, NS::LineString>,                             \
+      std::pair<NS::MultiPolygon, NS::Polygon>,                                \
+      std::pair<NS::MultiPolygon, NS::MultiPoint>,                             \
+      std::pair<NS::MultiPolygon, NS::MultiLineString>,                        \
+      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+
 /// @brief Macro to create common binary geometry pairs
 /// @param NS Namespace containing the geometry types
-#define GEOMETRY_PAIRS(NS)                                                   \
-  std::pair<NS::Point, NS::Point>, std::pair<NS::Point, NS::Box>,            \
-      std::pair<NS::Point, NS::Polygon>,                                     \
-      std::pair<NS::Point, NS::MultiPolygon>, std::pair<NS::Box, NS::Point>, \
-      std::pair<NS::Box, NS::Box>, std::pair<NS::Box, NS::Polygon>,          \
-      std::pair<NS::LineString, NS::LineString>,                             \
-      std::pair<NS::LineString, NS::Polygon>,                                \
-      std::pair<NS::LineString, NS::Box>, std::pair<NS::Polygon, NS::Point>, \
-      std::pair<NS::Polygon, NS::Box>, std::pair<NS::Polygon, NS::Polygon>,  \
-      std::pair<NS::Polygon, NS::MultiPolygon>,                              \
-      std::pair<NS::MultiPolygon, NS::Point>,                                \
-      std::pair<NS::MultiPolygon, NS::Polygon>,                              \
-      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+#define GEOMETRY_PAIRS(NS)                                                 \
+  SIMPLE_FEATURE_PAIRS(NS), std::pair<NS::Point, NS::Box>,                 \
+      std::pair<NS::Box, NS::Point>, std::pair<NS::Box, NS::Box>,          \
+      std::pair<NS::Box, NS::Polygon>, std::pair<NS::LineString, NS::Box>, \
+      std::pair<NS::Polygon, NS::Box>
 
 /// @brief Macro to create common binary geometry pairs for the "crosses"
 /// predicate
-#define CROSSES_PAIRS(NS)                                                \
-  std::pair<NS::Point, NS::LineString>, std::pair<NS::Point, NS::Ring>,  \
-      std::pair<NS::Point, NS::Polygon>,                                 \
-      std::pair<NS::Point, NS::MultiLineString>,                         \
-      std::pair<NS::Point, NS::MultiPolygon>,                            \
-      std::pair<NS::LineString, NS::Point>,                              \
-      std::pair<NS::LineString, NS::LineString>,                         \
-      std::pair<NS::LineString, NS::Ring>,                               \
-      std::pair<NS::LineString, NS::Polygon>,                            \
-      std::pair<NS::LineString, NS::MultiLineString>,                    \
-      std::pair<NS::LineString, NS::MultiPolygon>,                       \
-      std::pair<NS::Ring, NS::Point>, std::pair<NS::Polygon, NS::Point>, \
-      std::pair<NS::MultiLineString, NS::Point>,                         \
-      std::pair<NS::MultiLineString, NS::LineString>,                    \
-      std::pair<NS::MultiLineString, NS::Ring>,                          \
-      std::pair<NS::MultiLineString, NS::Polygon>,                       \
-      std::pair<NS::MultiLineString, NS::MultiLineString>,               \
-      std::pair<NS::MultiLineString, NS::MultiPolygon>,                  \
-      std::pair<NS::MultiPolygon, NS::MultiPolygon>
+#define CROSSES_PAIRS(NS)                                                  \
+  SIMPLE_FEATURE_PAIRS(NS), std::pair<NS::Point, NS::Ring>,                \
+      std::pair<NS::LineString, NS::Ring>, std::pair<NS::Ring, NS::Point>, \
+      std::pair<NS::MultiLineString, NS::Ring>
 
 /// @brief Macro to create container geometry types for for_each_point
 /// algorithms. These are geometries that can contain points.

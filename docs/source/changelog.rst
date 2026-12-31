@@ -1,6 +1,62 @@
 Changelog
 #########
 
+Unreleased
+----------
+
+New Features
+~~~~~~~~~~~~
+
+* **Fluent geometries**: the algorithms of ``pyinterp.geometry`` are also
+  methods of the geometries, in both coordinate systems, so that calls can be
+  chained: ``track.intersection(basin).simplify(1000).length()``. The methods
+  accept every pair of geometries, add ``contains``, ``covers`` and ``bounds``,
+  and never modify the object. ``&``, ``|``, ``-`` and ``^`` are the
+  intersection, the union, the difference and the symmetric difference, which
+  return a collection (``MultiPolygon``, ``MultiLineString`` or
+  ``MultiPoint``). ``__geo_interface__`` gives the geometries to shapely and
+  geopandas.
+* **Display of the geometries**: the notebooks draw every type of geometry, in
+  red if it is not valid, and ``geom.plot()`` and ``pyinterp.geometry.plot``
+  draw them with matplotlib or cartopy. The edges follow the geodesics, and the
+  geometries crossing the antimeridian are drawn in one piece. The ``plot``
+  extra installs matplotlib.
+* **More pairs of geometries**: the predicates and ``distance`` of the
+  ``algorithms`` modules accept all the pairs of ``Point``, ``LineString``,
+  ``Polygon`` and their multiple versions (``within`` and ``covered_by``, those
+  whose first geometry does not have a greater dimension than the second one);
+  ``intersection`` and ``difference`` accept ``MultiLineString`` and the
+  linestrings cut by areas.
+* ``algorithms.symmetric_difference`` is new, and ``algorithms.to_wkt`` accepts
+  segments and boxes.
+* ``LineString``, ``Ring``, ``MultiPoint`` and ``Polygon`` can be built from a
+  list of points or of pairs of coordinates, and ``Polygon`` from two arrays.
+
+Bug Fixes
+~~~~~~~~~
+
+* The rings of a polygon are closed and oriented when it is built, read from
+  WKT or GeoJSON, or modified through ``outer``, ``inners`` and ``append``. The
+  overlays of polygons given in counterclockwise order were silently wrong, and
+  their area was negative.
+* Comparing a geometry with ``None`` or with an object of another type returns
+  ``False`` instead of raising a ``TypeError``.
+* Equal geographic points and boxes have the same hash, whatever the convention
+  of their longitudes.
+* ``algorithms.to_wkt`` writes all the digits of the coordinates, which were
+  rounded.
+
+Breaking Changes
+~~~~~~~~~~~~~~~~
+
+* The order of the vertices of a polygon can differ from that of the rings it
+  was built from. A geographic polygon surrounding a pole always designates the
+  smallest of the two areas bounded by its ring.
+* The geometries that can be modified are no longer hashable: only ``Point``
+  and ``Box`` are.
+* ``repr`` gives the shortened WKT of the lines, of the polygons and of the
+  collections: ``<LINESTRING(0 0,5 5)>`` instead of ``LineString(2 points)``.
+
 2026.11.0
 ---------
 
