@@ -3,9 +3,10 @@
 1D Interpolation
 ================
 
-This example illustrates how to perform 1D interpolation of a variable on a
-regular grid. The pyinterp library provides several interpolation methods for
-univariate data, including linear and various spline-based approaches.
+:py:func:`pyinterp.univariate` interpolates a series of values known at the
+points of an axis, and :py:func:`pyinterp.univariate_derivative` computes the
+derivative of the interpolated curve. This example compares the methods they
+provide, then shows how to handle the ends of the axis and periodic series.
 """
 
 import matplotlib.pyplot
@@ -13,223 +14,123 @@ import numpy
 
 import pyinterp
 
+# %%
+# Creating the Grid
+# -----------------
+#
+# We sample a front, a step smoothed over a short distance, with few points:
+# the methods differ where a function varies quickly.
+
+
+def front(x):
+    """A step of unit height centered on zero."""
+    return 0.5 * (1.0 + numpy.tanh(10.0 * x))
+
+
+x_grid = numpy.linspace(-3.0, 3.0, 16)
+grid = pyinterp.Grid(pyinterp.Axis(x_grid), front(x_grid))
 
 # %%
-# Linear Interpolation
-# --------------------
+# Choosing the Method
+# -------------------
 #
-# Linear interpolation is the simplest method for estimating values between
-# grid points. In this section, we will perform linear interpolation on a 1D
-# grid using pyinterp.
+# The ``method`` argument selects the interpolator:
 #
-# First, let's create a simple 1D grid with a sine wave function.
-x_grid = numpy.linspace(0, 2 * numpy.pi, 20)
-y_grid = numpy.sin(x_grid)
-
-# %%
-# Create the interpolator using the Grid class. We need to create an Axis
-# object for the x-coordinates and then build the grid.
-x_axis = pyinterp.core.Axis(x_grid)
-grid = pyinterp.core.Grid(x_axis, y_grid)
-
-# %%
-# Now, let's define the coordinates where we want to interpolate the grid.
-# We'll create a finer grid to see the interpolation result.
-x_interp = numpy.linspace(0, 2 * numpy.pi, 200)
-
-# %%
-# Perform linear interpolation using the univariate function.
-y_linear = pyinterp.univariate(grid, x_interp, method="linear")
-
-# %%
-# Let's visualize the original grid points and the interpolated values.
-fig, ax = matplotlib.pyplot.subplots(figsize=(10, 6))
-ax.plot(x_grid, y_grid, "o", label="Original grid points", markersize=8)
-ax.plot(x_interp, y_linear, "-", label="Linear interpolation", linewidth=2)
-ax.plot(x_interp, numpy.sin(x_interp), "--", label="True function", alpha=0.5)
-ax.set_xlabel("x")
-ax.set_ylabel("y")
-ax.set_title("1D Linear Interpolation")
-ax.legend()
-ax.grid(True, alpha=0.3)
-
-# %%
-# Spline Interpolation
-# --------------------
+# * ``linear``: straight lines between the points (default);
+# * ``polynomial``: a polynomial through the points of the window;
+# * ``c_spline``: natural cubic spline, the smoothest curve, which oscillates
+#   next to a sharp variation;
+# * ``c_spline_not_a_knot``: cubic spline with not-a-knot end conditions;
+# * ``akima``: a spline less sensitive to local variations;
+# * ``steffen``: a monotonic spline, which never exceeds the values of the
+#   points it joins;
+# * ``c_spline_periodic`` and ``akima_periodic``: the same splines with
+#   periodic end conditions.
 #
-# Spline interpolation provides smoother results compared to linear
-# interpolation by using polynomial curves. The library supports several
-# spline methods.
-#
-# The univariate method supports multiple interpolation techniques:
-#
-# - **linear**: Linear interpolation between grid points
-# - **polynomial**: Polynomial interpolation
-# - **c_spline**: Cubic spline with natural boundary conditions
-# - **c_spline_periodic**: Cubic spline with periodic boundary conditions
-# - **akima**: Akima spline (avoids overshooting)
-# - **akima_periodic**: Akima spline with periodic boundary conditions
-# - **steffen**: Steffen spline (monotonic interpolation)
-#
-# Let's compare different interpolation methods.
-methods = ["linear", "c_spline", "akima", "steffen"]
-colors = ["blue", "green", "red", "purple"]
+# All of them work on a window centered on the point to interpolate, whose
+# size is set by ``half_window_size`` (3 points on each side by default).
+x = numpy.linspace(-2.0, 2.0, 401)
+colors = {
+    "linear": "tab:gray",
+    "c_spline": "tab:red",
+    "akima": "tab:orange",
+    "steffen": "tab:blue",
+}
 
-fig, ax = matplotlib.pyplot.subplots(figsize=(12, 7))
-ax.plot(
-    x_grid, y_grid, "ko", label="Original grid points", markersize=8, zorder=5
-)
-
-for method, color in zip(methods, colors, strict=False):
-    y_interp = pyinterp.univariate(grid, x_interp, method=method)
+fig, ax = matplotlib.pyplot.subplots(figsize=(8, 4.5), layout="constrained")
+for method, color in colors.items():
     ax.plot(
-        x_interp, y_interp, "-", label=f"{method}", color=color, linewidth=2
+        x, pyinterp.univariate(grid, x, method), color=color, label=method
     )
-
-ax.plot(
-    x_interp,
-    numpy.sin(x_interp),
-    "k--",
-    label="True function",
-    alpha=0.5,
-    linewidth=1.5,
-)
+ax.plot(x, front(x), "k--", linewidth=1, label="true function")
+ax.plot(x_grid, front(x_grid), "ko", label="grid points")
+ax.set_xlim(-1.5, 1.5)
 ax.set_xlabel("x")
-ax.set_ylabel("y")
-ax.set_title("Comparison of 1D Interpolation Methods")
 ax.legend()
-ax.grid(True, alpha=0.3)
+_ = ax.set_title("A front interpolated with four methods")
 
 # %%
-# Interpolation with Periodic Boundary Conditions
-# ------------------------------------------------
-#
-# For periodic data (like angles or cyclic phenomena), we can use periodic
-# spline methods or create an axis with a defined period.
-#
-# Let's create a periodic grid and compare periodic vs non-periodic
-# interpolation.
-x_periodic = numpy.linspace(0, 2 * numpy.pi, 15, endpoint=False)
-y_periodic = numpy.sin(x_periodic)
-
-# Create periodic axis
-x_axis_periodic = pyinterp.core.Axis(x_periodic, period=2 * numpy.pi)
-grid_periodic = pyinterp.core.Grid(x_axis_periodic, y_periodic)
-
-# Interpolate beyond the original domain to see the periodic effect
-x_extended = numpy.linspace(-numpy.pi, 3 * numpy.pi, 400)
-
-y_periodic_interp = pyinterp.univariate(
-    grid_periodic, x_extended, method="c_spline_periodic"
-)
+# The cubic spline goes below 0 and above 1 on both sides of the front, by the
+# amounts printed here. Prefer ``steffen`` when such values would be
+# meaningless, for a concentration or a precipitation for instance.
+for method in colors:
+    y = pyinterp.univariate(grid, x, method)
+    print(f"{method:>8}: values in [{y.min():+.3f}, {y.max():+.3f}]")
 
 # %%
-# Visualize the periodic interpolation.
-fig, ax = matplotlib.pyplot.subplots(figsize=(12, 7))
-ax.plot(
-    x_periodic, y_periodic, "ro", label="Original grid points", markersize=8
-)
-ax.plot(
-    x_extended,
-    y_periodic_interp,
-    "b-",
-    label="Periodic cubic spline",
-    linewidth=2,
-)
-ax.plot(
-    x_extended, numpy.sin(x_extended), "k--", label="True function", alpha=0.5
-)
-ax.axvline(x=0, color="gray", linestyle=":", alpha=0.5)
-ax.axvline(x=2 * numpy.pi, color="gray", linestyle=":", alpha=0.5)
-ax.set_xlabel("x")
-ax.set_ylabel("y")
-ax.set_title("Periodic 1D Interpolation (extrapolating beyond domain)")
-ax.legend()
-ax.grid(True, alpha=0.3)
+# Near the Ends of the Axis
+# -------------------------
+#
+# By default (``boundary_mode="undef"``) the whole window must fit in the
+# grid: a point too close to an end gets NaN, whatever the method. With
+# ``boundary_mode="shrink"`` the window shrinks to the points available.
+x_edge = numpy.array([-2.9, -2.5, -2.0, 0.0, 2.0, 2.5, 2.9])
+for mode in ("undef", "shrink"):
+    y = pyinterp.univariate(grid, x_edge, "c_spline", boundary_mode=mode)
+    print(f"{mode:>6}: {numpy.array2string(y, precision=3)}")
 
 # %%
-# Computing Derivatives
-# ---------------------
-#
-# The library also supports computing derivatives of the interpolated function
-# using the univariate_derivative function.
-#
-# Let's compute and compare the derivative of our sine function.
-# The analytical derivative is cos(x).
-x_deriv = numpy.linspace(0.1, 2 * numpy.pi - 0.1, 200)
-
-derivative = pyinterp.univariate_derivative(grid, x_deriv, method="c_spline")
+# Points outside the axis are always undefined. Set ``bounds_error=True`` to
+# raise an exception instead.
+print(pyinterp.univariate(grid, numpy.array([3.5]), boundary_mode="shrink"))
 
 # %%
-# Visualize the derivative.
-fig, (ax1, ax2) = matplotlib.pyplot.subplots(2, 1, figsize=(12, 10))
-
-# Plot function
-ax1.plot(x_grid, y_grid, "o", label="Grid points", markersize=8)
-ax1.plot(
-    x_deriv,
-    numpy.sin(x_deriv),
-    "-",
-    label="True function: sin(x)",
-    linewidth=2,
+# Periodic Series
+# ---------------
+#
+# An axis created with a ``period`` has no end: the window wraps around, and
+# any coordinate is brought back into the period. Here the points cover
+# :math:`[0, 2\pi)`, and we interpolate over two periods.
+x_period = numpy.linspace(0.0, 2.0 * numpy.pi, 10, endpoint=False)
+periodic = pyinterp.Grid(
+    pyinterp.Axis(x_period, period=2.0 * numpy.pi), numpy.sin(x_period)
 )
-ax1.set_ylabel("y")
-ax1.set_title("Function: y = sin(x)")
-ax1.legend()
-ax1.grid(True, alpha=0.3)
+x = numpy.linspace(-numpy.pi, 3.0 * numpy.pi, 400)
+values = pyinterp.univariate(periodic, x, "c_spline")
 
-# Plot derivative
-ax2.plot(x_deriv, derivative, "-", label="Computed derivative", linewidth=2)
-ax2.plot(
-    x_deriv,
-    numpy.cos(x_deriv),
-    "--",
-    label="True derivative: cos(x)",
-    alpha=0.7,
+# %%
+# Derivatives
+# -----------
+#
+# :py:func:`pyinterp.univariate_derivative` takes the same arguments. The
+# derivative of a cubic spline is smooth, that of the linear interpolation is
+# constant between two points.
+derivatives = {
+    method: pyinterp.univariate_derivative(periodic, x, method)
+    for method in ("linear", "c_spline")
+}
+
+fig, (ax1, ax2) = matplotlib.pyplot.subplots(
+    2, 1, figsize=(8, 6), sharex=True, layout="constrained"
 )
+ax1.plot(x, values, color="tab:red", label="c_spline")
+ax1.plot(x_period, numpy.sin(x_period), "ko", label="grid points")
+ax1.set_title("Periodic interpolation")
+for method, values in derivatives.items():
+    ax2.plot(x, values, color=colors[method], label=method)
+ax2.plot(x, numpy.cos(x), "k--", linewidth=1, label="true derivative")
+ax2.set_title("Derivative")
 ax2.set_xlabel("x")
-ax2.set_ylabel("y'")
-ax2.set_title("Derivative: dy/dx")
-ax2.legend()
-ax2.grid(True, alpha=0.3)
-
-matplotlib.pyplot.tight_layout()
-
-# %%
-# Advanced Options
-# ----------------
-#
-# The univariate interpolation method accepts additional parameters to control
-# the interpolation window size and boundary handling.
-#
-# .. note::
-#
-#       When using spline interpolation methods, the behavior near grid edges
-#       is controlled by the ``boundary_mode`` parameter. Two modes are
-#       available:
-#
-#       * undef (Undefined Boundary) - Default:
-#         The interpolation window must fit entirely within the grid. If a
-#         query point is too close to the edge and the full window cannot be
-#         extracted, the interpolation returns NaN.
-#       * shrink (Shrink Boundary):
-#         The interpolation window adaptively shrinks at grid boundaries to use
-#         available data. This allows interpolation closer to edges but may
-#         affect smoothness in those regions.
-#
-# Let's demonstrate the boundary mode effect.
-x_edge = numpy.array([0.05, 0.1, 2 * numpy.pi - 0.1, 2 * numpy.pi - 0.05])
-
-# With default boundary mode (undef)
-y_undef = pyinterp.univariate(grid, x_edge, method="c_spline")
-
-# With shrink boundary mode
-y_shrink = pyinterp.univariate(
-    grid, x_edge, method="c_spline", boundary_mode="shrink"
-)
-
-print("Interpolation near boundaries:")
-print(f"x coordinates: {x_edge}")
-print(f"Undef mode:    {y_undef}")
-print(f"Shrink mode:   {y_shrink}")
-print(f"True values:   {numpy.sin(x_edge)}")
+for ax in (ax1, ax2):
+    ax.axvspan(0.0, 2.0 * numpy.pi, color="0.93", zorder=0)
+    ax.legend(loc="upper right")

@@ -32,12 +32,12 @@ the boxes of the grid at the equator and the total number of boxes:
     =========  ===============  ==========
     precision  lng/lat (km)     samples
     =========  ===============  ==========
-    1          4950/4950        32
-    2          618.75/1237.50   1024
-    3          154.69/154.69    32768
-    4          19.34/38.67      1048576
-    5          4.83/4.83        33554432
-    6          0.60/1.21        1073741824
+    1          5009/5009        32
+    2          1252/626         1024
+    3          157/157          32768
+    4          39.1/19.6        1048576
+    5          4.89/4.89        33554432
+    6          1.22/0.61        1073741824
     =========  ===============  ==========
 
 Geohashes use Base-32 alphabet encoding (characters can be 0 to 9 and A to
@@ -112,11 +112,11 @@ Returns:
 )doc";
 
 constexpr auto kIntegerValueDoc = R"doc(
-Returns the value of the integer64 stored in the geohash.
+Returns the geohash encoded as a 64-bit integer.
 
 Args:
-    round: If True, returns rounded corner; otherwise centroid.
-        Defaults to False.
+    round: If True, encode the center of the cell rounded to the accuracy
+        of the geohash; otherwise the center itself. Defaults to False.
 
 Returns:
     int: 64-bit integer representation.
@@ -133,7 +133,7 @@ constexpr auto kAreaDoc = R"doc(
 Returns the area covered by this geohash.
 
 Args:
-    wgs: Optional spheroid for area calculation. Defaults to None.
+    spheroid: Spheroid on which the area is calculated. Defaults to WGS-84.
 
 Returns:
     float: The area of the geohash in square meters.

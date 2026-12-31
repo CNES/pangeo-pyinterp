@@ -136,9 +136,9 @@ Examples:
     Create a daily periodic axis (24-hour cycle)
 
     >>> axis_periodic = pyinterp.TemporalAxis(
-    ...     times,
-    ...     epsilon=np.timedelta64(1, 'm'),  # 1 minute tolerance
-    ...     period=np.timedelta64(24, 'h')   # 24-hour period
+    ...     times.astype('datetime64[m]'),
+    ...     epsilon=np.timedelta64(1, 'm'),    # 1 minute tolerance
+    ...     period=np.timedelta64(1440, 'm')   # 24-hour period
     ... )
 
     Create an irregular axis with tolerance

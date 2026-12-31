@@ -56,7 +56,7 @@ Examples:
 
     >>> from pyinterp.core.config.rtree import Query
     >>> query_coords = np.array([[0.5, 0.5, 0.0]])
-    >>> distances, values = tree.query(query_coords, Query().with_k(2))
+    >>> distances, neighbors = tree.query(query_coords, Query().with_k(2))
 
     Create RTree with geodetic coordinates (lon, lat, alt)
 
@@ -64,7 +64,8 @@ Examples:
     ...     [0.0, 45.0, 100.0],
     ...     [1.0, 46.0, 200.0]
     ... ], dtype='float64')
-    >>> tree_geodetic = pyinterp.RTree3D(spheroid=pyinterp.Spheroid())
+    >>> from pyinterp.geometry.geographic import Spheroid
+    >>> tree_geodetic = pyinterp.RTree3D(spheroid=Spheroid())
     >>> tree_geodetic.packing(geodetic_coords, values)
 )";
 
@@ -116,10 +117,8 @@ Find the k-nearest neighbors for each query point.
 Args:
     coordinates: Query coordinates, shape (n, 3) or (n, 2).
         Must use the same coordinate system as the points in the tree.
-    k: Number of neighbors to find.
-    boundary_check: Type of boundary verification: 'none' (default),
-        'envelope' (AABB), or 'convex_hull'.
-    num_threads: Number of threads for parallel computation. 0 = auto.
+    config: Configuration of the query (number of neighbors, search radius,
+        boundary check and number of threads). Defaults to ``Query()``.
 
 Returns:
     Tuple of (distances, values) matrices of shape [n_points x k].
@@ -130,9 +129,10 @@ Returns:
     - values: Values at those k-nearest neighbors
 
 Note:
-    Distance calculations depend on the coordinate system. With a spheroid,
-    distances are geodetic; without one, distances are Euclidean in the
-    provided Cartesian coordinate system.
+    With a spheroid, distances are in meters: straight-line distances through
+    the Earth between the ECEF points by default, or geodesic distances for a
+    tree created with ``distance='geodesic'``. Without a spheroid, they are
+    Euclidean distances between the coordinates provided.
 )";
 
 constexpr const char* const kInverseDistanceWeightingDoc =
@@ -456,7 +456,7 @@ Examples:
 
     >>> from pyinterp.core.config.rtree import Query
     >>> query_coords = np.array([[0.5, 0.5, 0.0]])
-    >>> distances, values = tree.query(query_coords, Query().with_k(2))
+    >>> distances, neighbors = tree.query(query_coords, Query().with_k(2))
 
     Create RTree with geodetic coordinates (lon, lat, alt)
 
@@ -464,7 +464,8 @@ Examples:
     ...     [0.0, 45.0, 100.0],
     ...     [1.0, 46.0, 200.0]
     ... ], dtype='float64')
-    >>> tree_geodetic = pyinterp.RTree3D(spheroid=pyinterp.Spheroid())
+    >>> from pyinterp.geometry.geographic import Spheroid
+    >>> tree_geodetic = pyinterp.RTree3D(spheroid=Spheroid())
     >>> tree_geodetic.packing(geodetic_coords, values)
 )";
 

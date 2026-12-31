@@ -353,9 +353,11 @@ def kriging(
         config: Configuration object (if provided, keyword args are ignored)
         k: Number of nearest neighbors to use
         covariance_model: Covariance function type
-        sigma: Variance parameter
+        sigma: Standard deviation of the field: the sill of the covariance
+            is its square
         lambda_: Length scale parameter
-        nugget: Nugget effect
+        nugget: Nugget effect, a variance added to the diagonal of the
+            covariance matrix
         drift_function: Drift/trend function
         radius: Search radius (None = no limit)
         boundary_check: Boundary checking mode

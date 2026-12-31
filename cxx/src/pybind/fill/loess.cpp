@@ -34,13 +34,16 @@ Args:
         - ny: Half-window size along the y-axis (columns).
         - value_type: Which values to process:
 
-            * LoessValueType.kUndefined: Fill only NaN values (iterative)
-            * LoessValueType.kDefined: Smooth only non-NaN values
-            * LoessValueType.kAll: Both fill and smooth
+            * LoessValueType.UNDEFINED: Fill only the undefined values
+            * LoessValueType.DEFINED: Smooth only the defined values
+            * LoessValueType.ALL: Fill and smooth
 
         - first_guess: Initial guess strategy (zonal_average or zero)
         - is_periodic: Whether the x-axis is periodic (e.g., longitude)
-        - max_iterations: Maximum iterations for convergence
+        - max_iterations: Maximum iterations for convergence. With 1, a single
+          pass is done without a first guess. Otherwise, the first guess
+          replaces the undefined values beforehand: with DEFINED, which does
+          not process them, they keep it in the result.
         - epsilon: Convergence threshold
         - num_threads: Number of threads (0 = use all available CPUs)
 

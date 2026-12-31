@@ -47,7 +47,7 @@ Example:
 
     Compute along axis
 
-    >>> stats_axis = pyinterp.DescriptiveStatistics(data, axis=0)
+    >>> stats_axis = pyinterp.DescriptiveStatistics(data, axis=[0])
     >>> print(f"Means shape: {stats_axis.mean().shape}")
 )doc";
 

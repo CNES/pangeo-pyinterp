@@ -35,10 +35,6 @@ inverse-distance-weighting, kriging, RBF or window-function methods. Use it
 for k-nearest-neighbour lookups in 4D space-time, or call its built-in
 ``optimal_interpolation`` method (the estimator behind
 :class:`pyinterp.OptimalInterpolation`).
-
-Parameters:
-    dtype: Data type for internal storage, either ``'float32'`` or
-        ``'float64'``. Defaults to ``'float64'``.
 )";
 
 constexpr const char* const kPackingDoc =

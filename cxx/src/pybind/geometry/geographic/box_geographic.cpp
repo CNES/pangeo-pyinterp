@@ -32,13 +32,11 @@ Examples:
 
     Create box from (-10, 40) to (10, 50)
 
-    >>> lon = (-10.0, 40.0)
-    >>> lat = (10.0, 50.0)
-    >>> box = Box(lon, lat)
-    >>> box.min_corner()
-    Point(lon=-10.0, lat=40.0)
-    >>> box.max_corner()
-    Point(lon=10.0, lat=50.0)
+    >>> box = Box((-10.0, 40.0), (10.0, 50.0))
+    >>> box.min_corner
+    Point(lon=-10, lat=40)
+    >>> box.max_corner
+    Point(lon=10, lat=50)
 )doc";
 
 constexpr auto kBoxInitDoc = R"doc(

@@ -28,3 +28,4 @@ Functions
    calculate_orbit
    calculate_pass
    calculate_swath
+   interpolate

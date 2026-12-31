@@ -20,8 +20,8 @@ Fills in the gaps between defined values in a matrix with interpolated
 values.
 
 Args:
-    x: The data to be processed.
-    fill_value: Value to use for missing data.
+    x: The matrix to fill, modified in place.
+    fill_value: Value that marks the undefined data (NaN is supported).
 )doc";
 
 constexpr const char* const kVectorDoc = R"doc(
@@ -29,8 +29,8 @@ Fills in the gaps between defined values in a vector with interpolated
 values.
 
 Args:
-    array: Array of dates.
-    fill_value: Value to use for missing data.
+    array: The vector to fill, modified in place.
+    fill_value: Value that marks the undefined data (NaN is supported).
 )doc";
 
 template <std::floating_point T>

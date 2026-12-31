@@ -343,13 +343,15 @@ auto bind(nb::module_& m) -> void {
           .def(nb::init<>(), "Default constructor.",
                nb::call_guard<nb::gil_scoped_release>())
           .def("with_sigma", &Kriging::with_sigma, nb::arg("value"),
-               "Set the sill parameter (variance at infinity).",
+               "Set the standard deviation of the field: the sill of the "
+               "covariance is its square.",
                nb::call_guard<nb::gil_scoped_release>())
           .def("with_lambda", &Kriging::with_lambda, nb::arg("value"),
                "Set the range parameter (distance scale).",
                nb::call_guard<nb::gil_scoped_release>())
           .def("with_nugget", &Kriging::with_nugget, nb::arg("value"),
-               "Set the nugget effect parameter (micro-scale variance).",
+               "Set the nugget effect, a variance added to the diagonal of the "
+               "covariance matrix.",
                nb::call_guard<nb::gil_scoped_release>())
           .def("with_covariance_model", &Kriging::with_covariance_model,
                nb::arg("value"), "Set the covariance function type.",

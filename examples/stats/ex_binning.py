@@ -9,6 +9,7 @@ and want to analyze it on a regular grid. In this example, we will use
 pyinterp's 2D binning functionality to calculate drifter velocity statistics in
 the Black Sea over a 9-year period.
 """
+
 import cartopy.crs
 import matplotlib.pyplot
 import numpy
@@ -26,7 +27,7 @@ ds = pyinterp.tests.load_aoml()
 
 # %%
 # We then calculate the velocity magnitude from the u and v components.
-norm = (ds.ud**2 + ds.vd**2)**0.5
+norm = (ds.ud**2 + ds.vd**2) ** 0.5
 
 # %%
 # Defining the Grid
@@ -35,10 +36,12 @@ norm = (ds.ud**2 + ds.vd**2)**0.5
 # Next, we define the 2D grid on which we will bin the data. The grid is
 # defined by two axes: one for longitude and one for latitude.
 binning = pyinterp.Binning2D(
-    pyinterp.Axis(numpy.arange(27, 42, 0.3, dtype=numpy.float64),
-                  period=360.0,),
-    pyinterp.Axis(numpy.arange(40, 47, 0.3, dtype=numpy.float64)))
-print(binning)
+    pyinterp.Axis(
+        numpy.arange(27, 42, 0.3, dtype=numpy.float64),
+        period=360.0,
+    ),
+    pyinterp.Axis(numpy.arange(40, 47, 0.3, dtype=numpy.float64)),
+)
 
 # %%
 # Simple Binning
@@ -98,31 +101,35 @@ linear_mean = binning.mean()
 fig = matplotlib.pyplot.figure(figsize=(10, 8))
 fig.subplots_adjust(left=0.05, right=0.95, top=0.95, bottom=0.05, hspace=0.25)
 ax1 = fig.add_subplot(211, projection=cartopy.crs.PlateCarree())
-lon, lat = numpy.meshgrid(binning.x, binning.y, indexing='ij')
-pcm = ax1.pcolormesh(lon,
-                     lat,
-                     simple_mean,
-                     cmap='viridis',
-                     shading='auto',
-                     vmin=0,
-                     vmax=1,
-                     transform=cartopy.crs.PlateCarree())
+lon, lat = numpy.meshgrid(binning.x, binning.y, indexing="ij")
+pcm = ax1.pcolormesh(
+    lon,
+    lat,
+    simple_mean,
+    cmap="viridis",
+    shading="auto",
+    vmin=0,
+    vmax=0.5,
+    transform=cartopy.crs.PlateCarree(),
+)
 ax1.set_extent([27, 42, 40, 47], crs=cartopy.crs.PlateCarree())
 ax1.coastlines()
-ax1.set_title('Simple Binning')
+ax1.set_title("Simple Binning")
 
 ax2 = fig.add_subplot(212, projection=cartopy.crs.PlateCarree())
-pcm = ax2.pcolormesh(lon,
-                     lat,
-                     linear_mean,
-                     cmap='viridis',
-                     shading='auto',
-                     vmin=0,
-                     vmax=1,
-                     transform=cartopy.crs.PlateCarree())
+pcm = ax2.pcolormesh(
+    lon,
+    lat,
+    linear_mean,
+    cmap="viridis",
+    shading="auto",
+    vmin=0,
+    vmax=0.5,
+    transform=cartopy.crs.PlateCarree(),
+)
 ax2.set_extent([27, 42, 40, 47], crs=cartopy.crs.PlateCarree())
 ax2.coastlines()
-ax2.set_title('Linear Binning')
+ax2.set_title("Linear Binning")
 fig.colorbar(pcm, ax=[ax1, ax2], shrink=0.8)
 
 # %%
@@ -137,9 +144,12 @@ fig.colorbar(pcm, ax=[ax1, ax2], shrink=0.8)
 #
 # Let's calculate the 2D histogram of the drifter data.
 hist = pyinterp.Histogram2D(
-    pyinterp.Axis(numpy.arange(27, 42, 0.3, dtype=numpy.float64),
-                  period=360.0,),
-    pyinterp.Axis(numpy.arange(40, 47, 0.3, dtype=numpy.float64)))
+    pyinterp.Axis(
+        numpy.arange(27, 42, 0.3, dtype=numpy.float64),
+        period=360.0,
+    ),
+    pyinterp.Axis(numpy.arange(40, 47, 0.3, dtype=numpy.float64)),
+)
 hist.push(ds.lon.values, ds.lat.values, norm.values)
 
 # %%
@@ -147,13 +157,15 @@ hist.push(ds.lon.values, ds.lat.values, norm.values)
 fig = matplotlib.pyplot.figure(figsize=(10, 4))
 fig.subplots_adjust(left=0.05, right=0.95, top=0.95, bottom=0.05, hspace=0.25)
 ax1 = fig.add_subplot(111, projection=cartopy.crs.PlateCarree())
-pcm = ax1.pcolormesh(lon,
-                     lat,
-                     hist.mean(),
-                     cmap='viridis',
-                     shading='auto',
-                     transform=cartopy.crs.PlateCarree())
+pcm = ax1.pcolormesh(
+    lon,
+    lat,
+    hist.mean(),
+    cmap="viridis",
+    shading="auto",
+    transform=cartopy.crs.PlateCarree(),
+)
 ax1.set_extent([27, 42, 40, 47], crs=cartopy.crs.PlateCarree())
 ax1.coastlines()
-ax1.set_title('2D Histogram')
+ax1.set_title("2D Histogram")
 fig.colorbar(pcm, ax=ax1, shrink=0.8)

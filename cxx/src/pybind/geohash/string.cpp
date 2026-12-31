@@ -174,12 +174,11 @@ constexpr const char* const kAreaDoc = R"__doc__(
 Calculate the area covered by geohash codes.
 
 This function computes the area (in square meters) covered by the provided
-geohash codes using the specified geodetic reference system.
+geohash codes on the given spheroid.
 
 Args:
     hash: GeoHash codes (numpy string array).
-    wgs: WGS (World Geodetic System) used to calculate the area.
-        Defaults to WGS84.
+    spheroid: Spheroid on which the areas are calculated. Defaults to WGS-84.
 
 Returns:
     Array of calculated areas in square meters.

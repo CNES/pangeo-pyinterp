@@ -548,7 +548,7 @@ Get the intersection of this period with another period.
 Args:
     other: The other Period to intersect with.
 Returns:
-    The intersection Period.
+    The intersection, or None if the periods do not intersect.
 )";
 
 constexpr const char* const kPeriodMerge = R"(
@@ -557,7 +557,8 @@ Merge this period with another period.
 Args:
     other: The other Period to merge with.
 Returns:
-    The merged Period.
+    The merged Period, or None if the periods neither intersect nor are
+    adjacent.
 )";
 
 constexpr const char* const kPeriodExtend = R"(
@@ -630,10 +631,11 @@ Returns:
 )";
 
 constexpr const char* const kPeriodListDuration = R"(
-Calculate the total duration covered by the periods in the list.
+Calculate the time elapsed from the start of the first period to the end of
+the last one, gaps included.
 
 Returns:
-    The total duration as an integer representing the number of time units.
+    The duration as a numpy.timedelta64 scalar.
 
 Note:
     The algorithm assumes that periods are sorted, otherwise the result may be
@@ -641,7 +643,7 @@ Note:
 )";
 
 constexpr const char* const kPeriodListAggregateDuration = R"(
-Calculate the total duration covered by the periods in the list.
+Calculate the sum of the durations of the periods in the list, gaps excluded.
 
 Returns:
     The total duration as a numpy.timedelta64 scalar.
@@ -998,7 +1000,7 @@ auto init_period(nanobind::module_& m) -> void {
                             static_cast<ptrdiff_t>(wrap(index, self.size())),
                         static_cast<const pyinterp::Period&>(period));
           },
-          "index"_a, "period"_a)
+          "index"_a, "period"_a, "Insert a Period before the given index.")
       .def(
           "pop",
           [](PeriodList& self, int64_t index) -> Period {
@@ -1008,7 +1010,9 @@ auto init_period(nanobind::module_& m) -> void {
             self.erase(it);
             return period;
           },
-          "index"_a = -1)
+          "index"_a = -1,
+          "Remove the Period at the given index, the last one by default, and "
+          "return it.")
       .def(
           "extend",
           [](PeriodList& self, const PeriodList& periods) -> void {
@@ -1016,7 +1020,7 @@ auto init_period(nanobind::module_& m) -> void {
               self.append(Period{period, self.resolution()});
             }
           },
-          "periods"_a)
+          "periods"_a, "Append the periods of another PeriodList.")
       .def(
           "__iter__",
           [](const PeriodList& self) -> auto {

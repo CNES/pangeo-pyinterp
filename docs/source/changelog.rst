@@ -55,7 +55,24 @@ Documentation
 * The description of the parameter ``bounded`` of ``Axis.find_index`` and
   ``TemporalAxis.find_index`` was reversed: the values out of the axis give the
   index of the nearest end by default, and -1 with ``bounded=False``.
-* The examples on axes, geohashes and gap filling are shorter.
+* The examples on axes, geohashes, gap filling and the interpolation in 1D, 2D,
+  3D and 4D are shorter, and their figures show what the methods change.
+* Other descriptions did not match the code:
+
+  * ``orbit.Swath.mask`` is true where the swath meets the requirements, not
+    outside them.
+  * The parameter ``sigma`` of ``rtree.kriging`` is a standard deviation, not a
+    variance; ``nugget`` is a variance.
+  * ``RTree3D.query`` returns straight-line distances by default when the tree
+    has a spheroid, not geodesic ones.
+  * ``PeriodList.duration`` includes the gaps between the periods, and
+    ``PeriodList.aggregate_duration`` excludes them.
+  * A coordinate out of the grid with ``bounds_error=True`` raises a
+    ``ValueError`` with the geometric methods and an ``IndexError`` with the
+    windowed ones.
+  * The parameters ``nx`` and ``ny`` of ``fill.loess`` are half window sizes.
+  * The table of the sizes of the geohash cells swapped longitudes and
+    latitudes.
 
 Bug Fixes
 ~~~~~~~~~
