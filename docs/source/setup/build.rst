@@ -66,7 +66,7 @@ Requirements
   packages ``libboost-devel`` or ``libboost-headers`` are recent enough.
 * The Python package ``numpy`` at runtime, ``xarray`` for the xarray backend
   and to run the tests, ``dask`` for the :mod:`pyinterp.dask` helpers, and
-  ``setuptools`` 64 or later and ``setuptools-scm`` 8 or later to build.
+  ``setuptools`` 70.1 or later and ``setuptools-scm`` 8 or later to build.
 
 `Eigen <https://eigen.tuxfamily.org/>`_, `nanobind
 <https://github.com/wjakob/nanobind>`_ and `pocketfft
@@ -478,7 +478,7 @@ tests are skipped automatically:
    FetchContent_Declare(
      pyinterp
      GIT_REPOSITORY https://github.com/CNES/pangeo-pyinterp.git
-     GIT_TAG        2026.6.0
+     GIT_TAG        2027.1.0
      GIT_SUBMODULES_RECURSE TRUE)
    FetchContent_MakeAvailable(pyinterp)
 

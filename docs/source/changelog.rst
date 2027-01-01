@@ -1,8 +1,8 @@
 Changelog
 #########
 
-Unreleased
-----------
+2027.1.0
+--------
 
 New Features
 ~~~~~~~~~~~~
@@ -31,6 +31,15 @@ New Features
   segments and boxes.
 * ``LineString``, ``Ring``, ``MultiPoint`` and ``Polygon`` can be built from a
   list of points or of pairs of coordinates, and ``Polygon`` from two arrays.
+
+Performance
+~~~~~~~~~~~
+
+* **Geohash**: ``geohash.bounding_boxes`` lists the cells of a box 3 to 4 times
+  faster, and only tests the cells near the boundary of a polygon: the cells
+  covering a circle of 360 points are found 70 times faster at precision 4.
+  ``geohash.transform`` to a finer precision is almost 3 times faster, and
+  ``geohash.decode`` 15 to 25 % faster.
 
 Dependencies
 ~~~~~~~~~~~~
@@ -99,6 +108,20 @@ Bug Fixes
     coastline can do.
   * The envelope of a ring surrounding a pole did not always contain the pole,
     in which case the overlays lost the holes located there.
+* **Distances across the swath**: ``orbit.calculate_swath`` computed the
+  distances of the pixels to the nadir, ``Swath.x_ac``, with the along-track
+  resolution instead of the across-track one. They were wrong if the two
+  resolutions differed, and so was ``Swath.mask``, which selects the pixels on
+  these distances. The parameter ``along_track_resolution`` is no longer used;
+  it is kept for compatibility.
+* **Geohash cells of an area**: ``geohash.bounding_boxes`` returned wrong cells
+  in three cases.
+
+  * The last column and the last row were missing if the box, or the envelope of
+    the polygon, covered them only partially.
+  * A box given in [0, 360] whose eastern edge falls on a grid line returned one
+    more column than the same box given in [-180, 180].
+  * Cells outside a polygon with a vertex at a pole could be returned.
 * **Karney strategy on arm64**: ``strategy=KARNEY`` returned wrong or NaN
   distances and lengths, and missed intersections, for many ordinary inputs on
   arm64 (Apple Silicon, Linux aarch64). Boost.Geometry 1.92 and earlier convert

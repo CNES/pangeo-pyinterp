@@ -1,5 +1,5 @@
 cartopy
 matplotlib
 pandas
-pyinterp[dask,xarray]>=2026.11.0
+pyinterp[dask,xarray]>=2027.1.0
 sphinx-gallery

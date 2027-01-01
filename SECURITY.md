@@ -10,8 +10,8 @@ updates:
 
 | Version | Supported          |
 | ------- | ------------------ |
-| 2026.x  | :white_check_mark: |
-| < 2026  | :x:                |
+| 2027.x  | :white_check_mark: |
+| < 2027  | :x:                |
 
 We typically support the current year's releases. Older versions may not receive
 security updates.
